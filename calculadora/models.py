@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower
 from django.contrib.auth.models import User
 from decimal import Decimal
 import uuid
@@ -1295,82 +1296,152 @@ class ValuationInvite(models.Model):
         return f"Invitacion para {self.contact_name}"
 
 
-class NaifSale(models.Model):
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
-    import_key = models.CharField(max_length=180, unique=True, null=True, blank=True)
-    source_file = models.CharField(max_length=120, blank=True, default="")
-    date = models.DateField(default=timezone.localdate)
-    client = models.CharField(max_length=120)
-    product_code = models.CharField(max_length=24, blank=True, default="")
-    product_name = models.CharField(max_length=120, blank=True, default="")
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
-    paid = models.BooleanField(default=True)
-    notes = models.CharField(max_length=240, blank=True, default="")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["-date", "-created_at"]
-        verbose_name = "NAIF venta"
-        verbose_name_plural = "NAIF ventas"
-
-    def save(self, *args, **kwargs):
-        self.total = (self.quantity or Decimal("0")) * (self.unit_price or Decimal("0"))
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{self.date} - {self.client} - ${self.total}"
+# ============================================================
+# ERP PYMES (Naif, Distribuidora Rodriguez, ...)
+# Un solo juego de modelos; cada registro pertenece a un PymeBusiness.
+# ============================================================
 
 
-class NaifProduct(models.Model):
-    code = models.CharField(max_length=24, unique=True)
-    name = models.CharField(max_length=120)
-    suggested_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+class PymeBusiness(models.Model):
+    slug = models.SlugField(max_length=40, unique=True)
+    name = models.CharField(max_length=80)
+    tagline = models.CharField(max_length=120, blank=True, default="")
+    unit_singular = models.CharField(max_length=30, default="unidad")
+    unit_plural = models.CharField(max_length=30, default="unidades")
+    unit_short = models.CharField(max_length=10, default="un.")
+    color_primary = models.CharField(max_length=20, default="#f31313")
+    color_primary_dark = models.CharField(max_length=20, default="#bd0808")
+    color_accent = models.CharField(max_length=20, default="#ead36a")
+    color_accent_soft = models.CharField(max_length=20, default="#f7eaa0")
+    logo = models.CharField(
+        max_length=200, blank=True, default="",
+        help_text="Ruta dentro de static, ej: calculadora/img/dnaif.png. Vacio = logo de texto.",
+    )
+    notice_text = models.TextField(blank=True, default="", help_text="Aviso que se muestra al entrar (vacio = sin aviso).")
+    notice_link = models.URLField(blank=True, default="")
+    members = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="pyme_businesses",
+        help_text="Usuarios que pueden entrar a este ERP.",
+    )
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
-        verbose_name = "NAIF producto"
-        verbose_name_plural = "NAIF productos"
+        verbose_name = "PyME negocio"
+        verbose_name_plural = "PyME negocios"
 
     def __str__(self):
         return self.name
 
+    def user_can_access(self, user):
+        if not user or not user.is_authenticated or not self.active:
+            return False
+        return user.is_superuser or self.members.filter(pk=user.pk).exists()
 
-class NaifClient(models.Model):
-    name = models.CharField(max_length=120, unique=True)
+
+class AliveManager(models.Manager):
+    """Manager por defecto: oculta los registros borrados (papelera)."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
+
+class SoftDeleteModel(models.Model):
+    deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    objects = AliveManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        abstract = True
+
+    def soft_delete(self, user=None):
+        self.deleted_at = timezone.now()
+        self.deleted_by = user if user and user.is_authenticated else None
+        self.save(update_fields=["deleted_at", "deleted_by"])
+
+    def restore(self):
+        self.deleted_at = None
+        self.deleted_by = None
+        self.save(update_fields=["deleted_at", "deleted_by"])
+
+
+class PymeClient(models.Model):
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="clients")
+    name = models.CharField(max_length=120)
     current_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
-        verbose_name = "NAIF cliente"
-        verbose_name_plural = "NAIF clientes"
+        verbose_name = "PyME cliente"
+        verbose_name_plural = "PyME clientes"
+        constraints = [
+            models.UniqueConstraint(Lower("name"), "business", name="pymeclient_business_name_ci_uniq"),
+        ]
 
     def __str__(self):
         return self.name
 
 
-class NaifCostCategory(models.Model):
-    name = models.CharField(max_length=80, unique=True)
+class PymeProduct(models.Model):
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="products")
+    code = models.CharField(max_length=24)
+    name = models.CharField(max_length=120)
+    suggested_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    counts_as_unit = models.BooleanField(
+        default=True,
+        help_text="Desmarcar para cargos que no son mercaderia (ej: envio): no suman docenas/unidades vendidas.",
+    )
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "PyME producto"
+        verbose_name_plural = "PyME productos"
+        constraints = [
+            models.UniqueConstraint(fields=["business", "code"], name="pymeproduct_business_code_uniq"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class PymeCostCategory(models.Model):
+    VARIABLE = "variable"
+    FIXED = "fixed"
+    COST_TYPE_CHOICES = [
+        (VARIABLE, "Variable (crece con la produccion)"),
+        (FIXED, "Fijo (se paga igual vendas o no)"),
+    ]
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="cost_categories")
+    name = models.CharField(max_length=80)
+    cost_type = models.CharField(max_length=10, choices=COST_TYPE_CHOICES, default=VARIABLE)
     active = models.BooleanField(default=True)
     show_in_metrics = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
-        verbose_name = "NAIF rubro de costo"
-        verbose_name_plural = "NAIF rubros de costo"
+        verbose_name = "PyME rubro de costo"
+        verbose_name_plural = "PyME rubros de costo"
+        constraints = [
+            models.UniqueConstraint(fields=["business", "name"], name="pymecostcategory_business_name_uniq"),
+        ]
 
     def __str__(self):
         return self.name
 
 
-class NaifCostItem(models.Model):
-    category = models.ForeignKey(NaifCostCategory, on_delete=models.CASCADE, related_name="items")
+class PymeCostItem(models.Model):
+    category = models.ForeignKey(PymeCostCategory, on_delete=models.CASCADE, related_name="items")
     name = models.CharField(max_length=120)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1378,144 +1449,198 @@ class NaifCostItem(models.Model):
     class Meta:
         ordering = ["category__name", "name"]
         unique_together = ("category", "name")
-        verbose_name = "NAIF item de costo"
-        verbose_name_plural = "NAIF items de costo"
+        verbose_name = "PyME item de costo"
+        verbose_name_plural = "PyME items de costo"
 
     def __str__(self):
         return f"{self.category.name} - {self.name}"
 
 
-class NaifCost(models.Model):
+class PymeSale(SoftDeleteModel):
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="sales")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     import_key = models.CharField(max_length=180, unique=True, null=True, blank=True)
     source_file = models.CharField(max_length=120, blank=True, default="")
     date = models.DateField(default=timezone.localdate)
-    category = models.CharField(max_length=80, blank=True, default="")
-    item = models.CharField(max_length=120)
-    amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
-    supplier = models.CharField(max_length=120, blank=True, default="")
-    paid = models.BooleanField(default=True)
-    notes = models.CharField(max_length=240, blank=True, default="")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["-date", "-created_at"]
-        verbose_name = "NAIF costo"
-        verbose_name_plural = "NAIF costos"
-
-    def __str__(self):
-        return f"{self.date} - {self.item} - ${self.amount}"
-
-
-class RodriguezSale(models.Model):
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
-    date = models.DateField(default=timezone.localdate)
-    client = models.CharField(max_length=120)
-    product_code = models.CharField(max_length=24, blank=True, default="")
-    product_name = models.CharField(max_length=120, blank=True, default="")
+    client = models.ForeignKey(PymeClient, on_delete=models.PROTECT, related_name="sales")
+    product = models.ForeignKey(PymeProduct, null=True, blank=True, on_delete=models.PROTECT, related_name="sales")
     quantity = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     paid = models.BooleanField(default=True)
     notes = models.CharField(max_length=240, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-date", "-created_at"]
-        verbose_name = "Rodriguez venta"
-        verbose_name_plural = "Rodriguez ventas"
+        verbose_name = "PyME venta"
+        verbose_name_plural = "PyME ventas"
+        indexes = [models.Index(fields=["business", "date"], name="pymesale_business_date_idx")]
 
     def save(self, *args, **kwargs):
         self.total = (self.quantity or Decimal("0")) * (self.unit_price or Decimal("0"))
         super().save(*args, **kwargs)
 
+    @property
+    def product_name(self):
+        return self.product.name if self.product_id else ""
+
     def __str__(self):
         return f"{self.date} - {self.client} - ${self.total}"
 
 
-class RodriguezProduct(models.Model):
-    code = models.CharField(max_length=24, unique=True)
-    name = models.CharField(max_length=120)
-    suggested_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["name"]
-        verbose_name = "Rodriguez producto"
-        verbose_name_plural = "Rodriguez productos"
-
-    def __str__(self):
-        return self.name
-
-
-class RodriguezClient(models.Model):
-    name = models.CharField(max_length=120, unique=True)
-    current_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["name"]
-        verbose_name = "Rodriguez cliente"
-        verbose_name_plural = "Rodriguez clientes"
-
-    def __str__(self):
-        return self.name
-
-
-class RodriguezCostCategory(models.Model):
-    name = models.CharField(max_length=80, unique=True)
-    active = models.BooleanField(default=True)
-    show_in_metrics = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["name"]
-        verbose_name = "Rodriguez rubro de costo"
-        verbose_name_plural = "Rodriguez rubros de costo"
-
-    def __str__(self):
-        return self.name
-
-
-class RodriguezCostItem(models.Model):
-    category = models.ForeignKey(RodriguezCostCategory, on_delete=models.CASCADE, related_name="items")
-    name = models.CharField(max_length=120)
-    active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["category__name", "name"]
-        unique_together = ("category", "name")
-        verbose_name = "Rodriguez item de costo"
-        verbose_name_plural = "Rodriguez items de costo"
-
-    def __str__(self):
-        return f"{self.category.name} - {self.name}"
-
-
-class RodriguezCost(models.Model):
+class PymeCost(SoftDeleteModel):
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="costs")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    import_key = models.CharField(max_length=180, unique=True, null=True, blank=True)
+    source_file = models.CharField(max_length=120, blank=True, default="")
     date = models.DateField(default=timezone.localdate)
-    category = models.CharField(max_length=80, blank=True, default="")
+    category = models.ForeignKey(PymeCostCategory, on_delete=models.PROTECT, related_name="costs")
     item = models.CharField(max_length=120)
     amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     supplier = models.CharField(max_length=120, blank=True, default="")
     paid = models.BooleanField(default=True)
     notes = models.CharField(max_length=240, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-date", "-created_at"]
-        verbose_name = "Rodriguez costo"
-        verbose_name_plural = "Rodriguez costos"
+        verbose_name = "PyME costo"
+        verbose_name_plural = "PyME costos"
+        indexes = [models.Index(fields=["business", "date"], name="pymecost_business_date_idx")]
 
     def __str__(self):
         return f"{self.date} - {self.item} - ${self.amount}"
+
+
+class PymePayment(SoftDeleteModel):
+    """Cobro recibido de un cliente (cuenta corriente)."""
+
+    METHOD_CHOICES = [
+        ("efectivo", "Efectivo"),
+        ("transferencia", "Transferencia"),
+        ("mercadopago", "Mercado Pago"),
+        ("cheque", "Cheque"),
+        ("otro", "Otro"),
+    ]
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="payments")
+    client = models.ForeignKey(PymeClient, on_delete=models.PROTECT, related_name="payments")
+    date = models.DateField(default=timezone.localdate)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="efectivo")
+    notes = models.CharField(max_length=240, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "PyME cobro"
+        verbose_name_plural = "PyME cobros"
+
+    def __str__(self):
+        return f"{self.date} - {self.client} - ${self.amount}"
+
+
+class PymeSupply(models.Model):
+    """Insumo / materia prima con stock."""
+
+    UNIT_CHOICES = [
+        ("kg", "kg"),
+        ("g", "g"),
+        ("l", "litros"),
+        ("u", "unidades"),
+        ("paq", "paquetes"),
+        ("doc", "docenas"),
+    ]
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="supplies")
+    name = models.CharField(max_length=120)
+    unit = models.CharField(max_length=5, choices=UNIT_CHOICES, default="kg")
+    min_stock = models.DecimalField(max_digits=12, decimal_places=3, default=0)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "PyME insumo"
+        verbose_name_plural = "PyME insumos"
+        constraints = [
+            models.UniqueConstraint(Lower("name"), "business", name="pymesupply_business_name_ci_uniq"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.unit})"
+
+
+class PymeStockMovement(SoftDeleteModel):
+    IN = "in"
+    OUT = "out"
+    ADJUST = "adjust"
+    KIND_CHOICES = [
+        (IN, "Entrada (compra)"),
+        (OUT, "Consumo"),
+        (ADJUST, "Ajuste por conteo"),
+    ]
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="stock_movements")
+    supply = models.ForeignKey(PymeSupply, on_delete=models.CASCADE, related_name="movements")
+    date = models.DateField(default=timezone.localdate)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    # Entradas y consumos se guardan positivos; los ajustes con signo (+ sobrante / - faltante).
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    cost = models.ForeignKey(PymeCost, null=True, blank=True, on_delete=models.SET_NULL, related_name="stock_movements")
+    notes = models.CharField(max_length=240, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "PyME movimiento de stock"
+        verbose_name_plural = "PyME movimientos de stock"
+
+    @property
+    def signed_quantity(self):
+        return -self.quantity if self.kind == self.OUT else self.quantity
+
+    def __str__(self):
+        return f"{self.date} {self.get_kind_display()} {self.supply.name} {self.quantity}"
+
+
+class PymeAuditLog(models.Model):
+    CREATE = "create"
+    UPDATE = "update"
+    DELETE = "delete"
+    RESTORE = "restore"
+    ACTION_CHOICES = [
+        (CREATE, "Alta"),
+        (UPDATE, "Modificacion"),
+        (DELETE, "Borrado"),
+        (RESTORE, "Restaurado"),
+    ]
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="audit_logs")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    action = models.CharField(max_length=10, choices=ACTION_CHOICES)
+    model_name = models.CharField(max_length=40)
+    object_id = models.PositiveBigIntegerField()
+    summary = models.CharField(max_length=240, blank=True, default="")
+    data = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "PyME registro de cambios"
+        verbose_name_plural = "PyME registro de cambios"
+
+    def __str__(self):
+        return f"{self.created_at:%d/%m/%Y %H:%M} {self.get_action_display()} {self.model_name} #{self.object_id}"
 
 
 class PersonalWalletSettings(models.Model):
+    business = models.OneToOneField(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_settings")
     display_currency = models.CharField(
         max_length=3,
         choices=[("ARS", "Pesos"), ("USD", "USD blue")],
@@ -1525,23 +1650,27 @@ class PersonalWalletSettings(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "NAIF billetera configuracion"
-        verbose_name_plural = "NAIF billetera configuracion"
+        verbose_name = "PyME billetera configuracion"
+        verbose_name_plural = "PyME billetera configuracion"
 
     def __str__(self):
         return f"Billetera en {self.display_currency}"
 
 
 class PersonalExpenseCategory(models.Model):
-    name = models.CharField(max_length=80, unique=True)
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_categories")
+    name = models.CharField(max_length=80)
     active = models.BooleanField(default=True)
     color = models.CharField(max_length=20, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
-        verbose_name = "NAIF categoria gasto personal"
-        verbose_name_plural = "NAIF categorias gasto personal"
+        verbose_name = "PyME categoria gasto personal"
+        verbose_name_plural = "PyME categorias gasto personal"
+        constraints = [
+            models.UniqueConstraint(fields=["business", "name"], name="personalexpensecategory_business_name_uniq"),
+        ]
 
     def __str__(self):
         return self.name
@@ -1560,6 +1689,7 @@ class PersonalWalletMovement(models.Model):
         ("naif_profit", "Ganancia NAIF"),
     ]
 
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_movements")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     date = models.DateField(default=timezone.localdate)
     kind = models.CharField(max_length=12, choices=KIND_CHOICES, default=EXPENSE)
@@ -1573,8 +1703,8 @@ class PersonalWalletMovement(models.Model):
 
     class Meta:
         ordering = ["-date", "-created_at"]
-        verbose_name = "NAIF movimiento billetera"
-        verbose_name_plural = "NAIF movimientos billetera"
+        verbose_name = "PyME movimiento billetera"
+        verbose_name_plural = "PyME movimientos billetera"
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.date} - ${self.amount}"
@@ -1589,8 +1719,8 @@ class PersonalBudget(models.Model):
     class Meta:
         ordering = ["-year", "-month", "category__name"]
         unique_together = ("category", "year", "month")
-        verbose_name = "NAIF presupuesto personal"
-        verbose_name_plural = "NAIF presupuestos personales"
+        verbose_name = "PyME presupuesto personal"
+        verbose_name_plural = "PyME presupuestos personales"
 
     def __str__(self):
         return f"{self.category} {self.month}/{self.year} - ${self.amount}"

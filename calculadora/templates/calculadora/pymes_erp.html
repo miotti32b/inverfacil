@@ -1,0 +1,483 @@
+{% load static naif_format %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ business.name }} ERP</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    :root{--red:{{ business.color_primary }};--red-dark:{{ business.color_primary_dark }};--gold:{{ business.color_accent }};--gold-2:{{ business.color_accent_soft }};--ink:#201611;--muted:#776b5e;--paper:#fffaf0;--panel:#fffdf7;--line:#eadfbd;--soft:#fff3cf;--ok:#087443;--bad:#b42318;--warn:#b45309;--shadow:0 14px 36px rgba(82,28,0,.12)}
+    body{margin:0;background:linear-gradient(180deg,#fff7df,#fffaf0 38%,#f7efe0);color:var(--ink);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit;text-decoration:none}button,input,select{font:inherit}h1,h2,h3,p{margin-top:0}.muted{color:var(--muted)}
+    .login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--red)}.login-card{width:min(430px,100%);background:var(--paper);border:2px solid var(--gold);border-radius:8px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.24);animation:rise .45s ease both}
+    .biz-logo{display:inline-grid;grid-template-columns:auto auto;align-items:end;gap:10px;color:var(--gold);background:var(--red);border:2px solid var(--gold);border-radius:8px;padding:10px 13px;margin-bottom:16px;text-shadow:1px 1px 0 #4b1b0d}.biz-logo strong{font-size:33px;line-height:.8;font-style:italic;letter-spacing:.02em}.biz-logo span{font-size:12px;font-weight:900;color:var(--gold-2);white-space:nowrap}
+    .biz-logo-img{display:flex;align-items:center;gap:12px;margin-bottom:16px}.biz-logo-img img{width:96px;height:96px;border-radius:8px;object-fit:cover;border:1px solid var(--line)}.biz-logo-img strong{display:block;font-size:26px;line-height:1;color:var(--red-dark)}.biz-logo-img span{display:block;font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+    .field{display:grid;gap:6px;margin-bottom:12px}.field span{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.07em}.field-line{display:flex;align-items:center;justify-content:space-between;gap:8px}.icon-btn{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--gold);color:#4a210d;font-weight:950;cursor:pointer}
+    input,select{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:12px 13px;outline:none}input:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+    .btn{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink);padding:11px 14px;font-weight:900;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px}.btn.primary{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.btn.full{width:100%}.btn.gold{background:var(--gold);border-color:var(--gold);color:#4a210d}.btn.small{padding:7px 10px;font-size:12px}.btn.loading::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:sweep .8s linear infinite}
+    .error{background:#fff1f0;border:1px solid #f5c2bd;color:var(--bad);padding:10px;border-radius:8px;margin-bottom:12px;font-weight:800}.messages{display:grid;gap:8px;margin-bottom:12px}.message{border:1px solid #bde8cb;background:#eefbf3;color:var(--ok);border-radius:8px;padding:10px 12px;font-weight:850;animation:pulseIn .5s ease both}.message.error{border-color:#f5c2bd;background:#fff1f0;color:var(--bad);margin:0}.alert{border:1px solid #fedf89;background:#fffaeb;color:#92400e;border-radius:8px;padding:10px 12px;font-weight:850;margin-bottom:12px}
+    .top{position:sticky;top:0;z-index:10;background:var(--red);border-bottom:3px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.18)}.top-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px}
+    .brand{display:flex;align-items:center;gap:12px;color:var(--gold-2)}.brand-mark{min-width:70px;height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:24px;font-weight:950;font-style:italic;text-shadow:1px 1px 0 #3a1609;background:var(--red-dark)}.brand-logo{width:78px;height:52px;border-radius:8px;object-fit:cover;border:2px solid var(--gold)}.today{color:#fff1b8;font-size:13px;font-weight:900;text-align:right}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.top-actions form{margin:0}
+    .wrap{max-width:1280px;margin:0 auto;padding:18px}.app-tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}.app-tab{flex:0 0 auto;min-width:120px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:11px 14px;font-weight:950;cursor:pointer;text-align:center;white-space:nowrap}.app-tab.active{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.app-tab .badge{display:inline-block;margin-left:6px;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}.app-section[hidden]{display:none}.app-section{animation:rise .28s ease both}
+    .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.72fr);gap:14px}.grid.even{grid-template-columns:1fr 1fr}.panel,.metrics{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}.panel-head,.metrics-head{padding:15px 16px;border-bottom:1px solid var(--line);display:flex;align-items:end;justify-content:space-between;gap:12px;background:linear-gradient(180deg,#fffdf7,#fff1ca)}.panel-head h2,.metrics-head h1{font-size:18px;margin:0}.panel-head p,.metrics-head p{margin:4px 0 0;color:var(--muted);font-size:13px}.panel-body{padding:16px}
+    .form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.form-grid .wide{grid-column:span 2}.form-grid .full{grid-column:1/-1}.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 13px;font-weight:900;cursor:pointer}.tab.active{background:var(--red);color:var(--gold-2);border-color:var(--red-dark)}.tab-panel[hidden]{display:none}.check{display:flex;align-items:center;gap:8px;height:45px;font-weight:800}.check input{width:auto}
+    .subform{grid-column:1/-1;border:1px dashed var(--line);border-radius:8px;padding:10px 10px 0;background:#fffdf5}.subform legend{font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:0 6px}
+    .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini-list{display:grid;gap:8px}.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.mini span{color:var(--muted);font-size:12px}.mini strong{font-size:13px}.mini-actions{display:flex;gap:5px;align-items:center}.mini-actions form{margin:0}.mini-btn{min-width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fffaf0;color:var(--ink);font-weight:950;cursor:pointer;padding:0 7px}.mini-btn.danger{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.mini-btn.ok{background:#ecfdf3;color:var(--ok);border-color:#abefc6}
+    .sheet{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:13px}th{background:var(--soft);font-size:11px;color:#6b4f16;text-transform:uppercase;letter-spacing:.07em}td.right,th.right{text-align:right}tr:last-child td{border-bottom:0}tfoot td{font-weight:950;background:#fffaf0}.pill{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:900;background:#ecfdf3;color:var(--ok);border:1px solid #abefc6}.pill.warn{background:#fffaeb;color:var(--warn);border-color:#fedf89}.pill.bad{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.pill.neutral{background:#f4f1ea;color:var(--muted);border-color:var(--line)}.inline-price{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:0}.inline-price input{width:116px;padding:8px 9px}.inline-price .mini-btn{flex:0 0 auto}
+    .filters{display:grid;grid-template-columns:minmax(150px,210px) minmax(170px,260px) auto;gap:8px;align-items:end;justify-content:flex-end}.filters .field{margin:0}.filters select{min-width:0;height:86px}.range-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px;justify-content:flex-end}.range-tab{border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 10px;font-size:12px;font-weight:950}.range-tab.active{background:var(--gold);border-color:var(--gold);color:#4a210d}.day-filter{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:0}.day-filter .field{margin:0;min-width:170px}.day-filter .btn{height:43px}
+    .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px}.kpi{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff;padding:14px;min-height:96px}.kpi::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--gold)}.kpi.sales{background:linear-gradient(180deg,#f3fff7,#fff)}.kpi.sales::before{background:#22a06b}.kpi.costs{background:linear-gradient(180deg,#fff3f1,#fff)}.kpi.costs::before{background:#f04438}.kpi span{display:block;font-size:11px;color:var(--muted);font-weight:950;letter-spacing:.07em;text-transform:uppercase}.kpi strong{position:relative;z-index:1;display:block;font-size:24px;margin-top:7px}.kpi small{position:relative;z-index:1;display:block;color:var(--muted);margin-top:5px}.kpi.ok strong{color:var(--ok)}.kpi.bad strong{color:var(--bad)}
+    .delta{font-weight:900}.delta.up{color:var(--ok)}.delta.down{color:var(--bad)}
+    .insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 14px 14px}.insight,.chart{border:1px solid var(--line);border-radius:8px;background:#fff;padding:12px}.insight span,.chart h3{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;font-weight:950;letter-spacing:.07em;margin:0 0 10px}.insight strong{display:block;font-size:15px}.insight small{color:var(--muted)}.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 14px}.chart.main{grid-column:1/-1}.bar-list{display:grid;gap:9px}.bar-row{display:grid;grid-template-columns:110px 1fr 112px;gap:9px;align-items:center;font-size:12px}.bar-row.sales-day{grid-template-columns:78px 1fr 92px 64px}.bar-row.cost-metric{grid-template-columns:110px 1fr 92px auto}.bar-summary{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-weight:950}.hidden-cats{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.hidden-cats form{margin:0}.hidden-cats button{border:1px solid var(--line);border-radius:8px;background:#fffaf0;padding:6px 8px;font-size:11px;font-weight:950;cursor:pointer}.bar-track{height:11px;border-radius:999px;background:#f2e8c7;overflow:hidden}.bar-track i{display:block;height:100%;border-radius:inherit;background:var(--red);animation:growBar .7s ease both}.bar-track.cost i{background:#7a4218}.bar-track.good i{background:var(--ok)}
+    .vbars{height:240px;display:flex;gap:10px;align-items:end;border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:28px 8px 0;overflow:auto}.vbars.combo{position:relative}.result-line{position:absolute;inset:8px 8px 42px 8px;width:calc(100% - 16px);height:calc(100% - 50px);pointer-events:none;z-index:3;overflow:visible}.result-line polyline{fill:none;stroke:var(--red);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.vbar{position:relative;z-index:2;min-width:54px;display:grid;grid-template-rows:1fr auto auto;gap:6px;height:100%;text-align:center}.vbar i{align-self:end;display:block;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#22a06b,#087443);min-height:4px;animation:growV .7s ease both}.vbar span{font-size:11px;color:var(--muted);font-weight:900}.vbar strong{font-size:11px;color:var(--ink)}.vbar small{font-size:10px;color:var(--bad);font-weight:900;white-space:nowrap}
+    .cat-list{display:flex;flex-wrap:wrap;gap:6px}.cat-list form{margin:0}.cat-chip{border:1px solid var(--line);border-radius:999px;background:#fff;padding:6px 10px;font-size:12px;font-weight:900;cursor:pointer}.cat-chip.fixed{background:#eef4ff;border-color:#c7d7fe;color:#1d4ed8}.cat-chip.variable{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+    .aging{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px}
+    @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes pulseIn{0%{opacity:0;transform:scale(.985)}100%{opacity:1;transform:scale(1)}}@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}@keyframes growBar{from{width:0}to{width:var(--w)}}@keyframes growV{from{height:0}to{height:var(--h)}}
+    @media (max-width:1060px){.metrics-head{display:grid;grid-template-columns:1fr}.filters{justify-content:flex-start}.grid,.grid.even{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}.quick{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.kpis,.aging{grid-template-columns:1fr 1fr}.insights{grid-template-columns:1fr}}
+    @media (max-width:640px){.top-inner{padding:10px 12px}.top-actions .btn{padding:10px 12px}.filters{grid-template-columns:1fr 1fr}.filters .btn{grid-column:1/-1;width:100%}.kpis,.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.wrap{padding:12px}.panel-body{padding:12px}.kpi strong{font-size:21px}.today{font-size:12px}}
+    .modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(32,22,17,.42);padding:18px}.modal[hidden]{display:none}.modal-card{width:min(430px,100%);max-height:calc(100vh - 36px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 28px 70px rgba(0,0,0,.28);padding:16px;animation:rise .22s ease both}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.modal-head h2{font-size:17px;margin:0}.modal-close{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer;font-weight:950}.notice-card{width:min(480px,100%);border:2px solid var(--red-dark);background:linear-gradient(180deg,#fff8e2,#fffdf7);padding:20px}.notice-card h2{font-size:18px;margin:0 0 10px;color:var(--red-dark);text-transform:uppercase}.notice-card p{font-size:20px;line-height:1.28;font-weight:950;margin:0 0 16px}.notice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.notice-actions .btn{width:100%}
+  </style>
+</head>
+<body>
+{% if not is_auth %}
+  <main class="login">
+    <form class="login-card" method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="login">
+      {% if business.logo %}
+      <div class="biz-logo-img"><img src="{% static business.logo %}" alt="{{ business.name }}"><div><strong>{{ business.name }}</strong><span>{{ business.tagline }}</span></div></div>
+      {% else %}
+      <div class="biz-logo"><strong>{{ business.name }}</strong><span>{{ business.tagline }}</span></div>
+      {% endif %}
+      <h1>ERP PyMEs</h1>
+      <p class="muted">Carga diaria de ventas, costos y metricas del negocio.</p>
+      {% if login_error %}<div class="error">{{ login_error }}</div>{% endif %}
+      <label class="field"><span>Usuario</span><input name="username" autocomplete="username" autofocus required></label>
+      <label class="field"><span>Contrasena</span><input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary full" type="submit">Entrar</button>
+    </form>
+  </main>
+{% else %}
+  {% with unit=business.unit_short sym=money.symbol %}
+  <main class="app">
+    <header class="top">
+      <div class="top-inner">
+        <a class="brand" href="{{ urls.erp }}">{% if business.logo %}<img class="brand-logo" src="{% static business.logo %}" alt="{{ business.name }}">{% else %}<span class="brand-mark">{{ business.name }}</span>{% endif %}</a>
+        <div class="top-actions">
+          <div class="today">{{ today|date:"d/m/Y" }}<br>{{ request.user.get_username }}</div>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="logout"><button class="btn gold" type="submit">Salir</button></form>
+        </div>
+      </div>
+    </header>
+    <section class="wrap">
+      {% if messages %}<div class="messages">{% for message in messages %}<div class="message {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>{% endfor %}</div>{% endif %}
+      {% if low_supplies %}<div class="alert">Stock bajo: {% for row in low_supplies %}{{ row.supply.name }} ({{ row.stock|qty }} {{ row.supply.unit }}){% if not forloop.last %}, {% endif %}{% endfor %}. <a href="?tab=insumos"><u>Ver insumos</u></a></div>{% endif %}
+      <nav class="app-tabs">
+        <button class="app-tab active" type="button" data-section="carga">Carga diaria</button>
+        <button class="app-tab" type="button" data-section="metricas">Metricas</button>
+        <button class="app-tab" type="button" data-section="clientes">Clientes</button>
+        <button class="app-tab" type="button" data-section="cuenta">Cuenta corriente{% if receivables %}<span class="badge">{{ receivables|length }}</span>{% endif %}</button>
+        <button class="app-tab" type="button" data-section="insumos">Insumos{% if low_supplies %}<span class="badge">{{ low_supplies|length }}</span>{% endif %}</button>
+        <a class="app-tab" href="{{ urls.wallet }}">Billetera</a>
+      </nav>
+
+      {# ================= CARGA DIARIA ================= #}
+      <section class="app-section" id="carga">
+        <div class="grid">
+          <section class="panel">
+            <div class="panel-head"><div><h2>Cargar movimiento</h2><p>Venta o costo, guardado directo en base de datos.</p></div></div>
+            <div class="panel-body">
+              <div class="tabs"><button class="tab active" type="button" data-tab="sale">Venta</button><button class="tab" type="button" data-tab="cost">Costo</button></div>
+              <form class="tab-panel" id="sale" method="post">
+                {% csrf_token %}<input type="hidden" name="action" value="sale">
+                <div class="form-grid">
+                  <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+                  <label class="field wide"><span class="field-line"><span>Cliente</span><button class="icon-btn" type="button" data-modal-open="clientModal" title="Nuevo cliente">+</button></span><input name="client" id="clientName" list="clients" placeholder="Particular" autocomplete="off"></label>
+                  <label class="field"><span class="field-line"><span>Producto</span><button class="icon-btn" type="button" data-modal-open="productModal" title="Nuevo producto">+</button></span><select name="product_id" id="productId">{% for product in products %}<option value="{{ product.id }}">{{ product.name }}</option>{% endfor %}</select></label>
+                  <label class="field"><span>Cantidad ({{ business.unit_plural }})</span><input name="quantity" id="qty" inputmode="decimal" placeholder="Ej: 1,5" required></label>
+                  <label class="field"><span>Precio por {{ business.unit_singular }}</span><input name="unit_price" id="price" inputmode="decimal" placeholder="0"></label>
+                  <label class="field"><span>Total</span><input id="saleTotal" readonly tabindex="-1"></label>
+                  <label class="check"><input type="checkbox" name="paid" checked> Cobrado</label>
+                  <label class="field full"><span>Nota</span><input name="notes" placeholder="Detalle opcional"></label>
+                </div>
+                <button class="btn primary full" type="submit" data-save-button>Guardar venta</button>
+              </form>
+              <form class="tab-panel" id="cost" method="post" hidden>
+                {% csrf_token %}<input type="hidden" name="action" value="cost">
+                <div class="form-grid">
+                  <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+                  <label class="field"><span class="field-line"><span>Rubro</span><button class="icon-btn" type="button" data-modal-open="costTypeModal" title="Nuevo rubro o item">+</button></span><select name="category_id" id="costCategory">{% for category in cost_categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+                  <label class="field wide"><span class="field-line"><span>Item</span><button class="icon-btn" type="button" data-modal-open="costTypeModal" title="Nuevo rubro o item">+</button></span><select name="item" id="costItem"></select></label>
+                  <label class="field"><span>Importe</span><input name="amount" inputmode="decimal" placeholder="0" required></label>
+                  <label class="field wide"><span>Proveedor</span><input name="supplier" placeholder="Opcional"></label>
+                  <label class="check"><input type="checkbox" name="paid" checked> Pagado</label>
+                  {% if all_supplies %}
+                  <fieldset class="subform"><legend>Compra de insumo (opcional, suma stock)</legend><div class="form-grid">
+                    <label class="field wide"><span>Insumo</span><select name="supply_id"><option value="">— No es compra de insumo —</option>{% for supply in all_supplies %}{% if supply.active %}<option value="{{ supply.id }}">{{ supply.name }} ({{ supply.unit }})</option>{% endif %}{% endfor %}</select></label>
+                    <label class="field wide"><span>Cantidad comprada</span><input name="supply_quantity" inputmode="decimal" placeholder="Ej: 25"></label>
+                  </div></fieldset>
+                  {% endif %}
+                  <label class="field full"><span>Nota</span><input name="notes" placeholder="Detalle opcional"></label>
+                </div>
+                <button class="btn primary full" type="submit" data-save-button>Guardar costo</button>
+              </form>
+            </div>
+          </section>
+          <aside class="panel">
+            <div class="panel-head"><div><h2>Resumen rapido</h2><p>Ultimas cargas</p></div></div>
+            <div class="panel-body quick">
+              <div><h3>Ultimas ventas</h3><div class="mini-list">{% for sale in recent_sales %}<div class="mini"><div><strong>{{ sale.client.name }}</strong><br><span>{{ sale.date|date:"d/m" }} - {{ sale.product_name }} - {{ sale.total|ars }}</span></div><div class="mini-actions">{% include "calculadora/_pymes_sale_actions.html" %}</div></div>{% empty %}<p class="muted">Sin ventas cargadas.</p>{% endfor %}</div></div>
+              <div><h3>Ultimos costos</h3><div class="mini-list">{% for cost in recent_costs %}<div class="mini"><div><strong>{{ cost.item }}</strong><br><span>{{ cost.date|date:"d/m" }} - {{ cost.category.name }} - {{ cost.amount|ars }}</span></div><div class="mini-actions">{% include "calculadora/_pymes_cost_actions.html" %}</div></div>{% empty %}<p class="muted">Sin costos cargados.</p>{% endfor %}</div></div>
+            </div>
+          </aside>
+        </div>
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-head">
+            <div><h2>Libro del dia</h2><p>{{ selected_date|date:"d/m/Y" }}: ventas {{ day_sales_total|ars }} · costos {{ day_costs_total|ars }}</p></div>
+            <form class="day-filter" method="get">
+              <label class="field"><span>Ver fecha</span><input type="date" name="fecha" value="{{ selected_date|date:'Y-m-d' }}"></label>
+              <button class="btn gold" type="submit">Ver</button>
+            </form>
+          </div>
+          <div class="panel-body"><div class="sheet"><table><thead><tr><th>Tipo</th><th>Cliente / proveedor</th><th>Producto / item</th><th class="right">Cant.</th><th class="right">Precio</th><th class="right">Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+            {% for sale in day_sales %}<tr data-book-row="sale"><td>Venta</td><td>{{ sale.client.name }}</td><td>{{ sale.product_name }}</td><td class="right">{{ sale.quantity|qty }}</td><td class="right">{{ sale.unit_price|ars }}</td><td class="right">{{ sale.total|ars }}</td><td>{% if sale.paid %}<span class="pill">Cobrado</span>{% else %}<span class="pill warn">A cobrar</span>{% endif %}</td><td><div class="mini-actions">{% include "calculadora/_pymes_sale_actions.html" %}</div></td></tr>{% endfor %}
+            {% for cost in day_costs %}<tr data-book-row="cost"><td>Costo</td><td>{{ cost.supplier }}</td><td>{{ cost.category.name }} · {{ cost.item }}</td><td class="right">{% with m=cost.stock_movements.all.0 %}{% if m %}{{ m.quantity|qty }} {{ m.supply.unit }}{% endif %}{% endwith %}</td><td class="right"></td><td class="right">{{ cost.amount|ars }}</td><td>{% if cost.paid %}<span class="pill">Pagado</span>{% else %}<span class="pill warn">Debe</span>{% endif %}</td><td><div class="mini-actions">{% include "calculadora/_pymes_cost_actions.html" %}</div></td></tr>{% endfor %}
+            {% if not day_sales %}<tr data-book-empty-kind="sale"><td colspan="8">Todavia no hay ventas para este dia.</td></tr>{% endif %}
+            {% if not day_costs %}<tr data-book-empty-kind="cost" hidden><td colspan="8">Todavia no hay costos para este dia.</td></tr>{% endif %}
+          </tbody></table></div></div>
+        </section>
+        {% if trash %}
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-head"><div><h2>Papelera</h2><p>Lo borrado en los ultimos 30 dias. Se puede restaurar.</p></div></div>
+          <div class="panel-body"><div class="mini-list">
+            {% for row in trash %}<div class="mini"><div><strong>{% if row.kind == "sale" %}Venta · {{ row.obj.client.name }} · {{ row.obj.total|ars }}{% elif row.kind == "cost" %}Costo · {{ row.obj.item }} · {{ row.obj.amount|ars }}{% elif row.kind == "payment" %}Cobro · {{ row.obj.client.name }} · {{ row.obj.amount|ars }}{% else %}Stock · {{ row.obj.supply.name }} · {{ row.obj.quantity|qty }}{% endif %}</strong><br><span>Del {{ row.obj.date|date:"d/m/Y" }} · borrado {{ row.deleted_at|date:"d/m H:i" }}</span></div><form method="post">{% csrf_token %}<input type="hidden" name="action" value="restore"><input type="hidden" name="kind" value="{{ row.kind }}"><input type="hidden" name="object_id" value="{{ row.obj.id }}"><button class="mini-btn ok" type="submit">Restaurar</button></form></div>{% endfor %}
+          </div></div>
+        </section>
+        {% endif %}
+      </section>
+
+      {# ================= METRICAS ================= #}
+      <section class="app-section" id="metricas" hidden>
+        <section class="metrics">
+          <div class="metrics-head">
+            <div>
+              <h1>Metricas del negocio</h1>
+              <p>{{ period.label }} · comparado con {{ previous_period.label }}</p>
+              <div class="range-tabs" style="justify-content:flex-start;margin-top:8px">
+                <a class="range-tab {% if money.currency == 'ARS' %}active{% endif %}" href="?tab=metricas&rango={{ period.key }}&moneda=ARS">Pesos</a>
+                <a class="range-tab {% if money.currency == 'USD' %}active{% endif %}" href="?tab=metricas&rango={{ period.key }}&moneda=USD">USD blue</a>
+              </div>
+            </div>
+            <div>
+            <div class="range-tabs">
+              <a class="range-tab {% if period.key == '6m' %}active{% endif %}" href="?tab=metricas&rango=6m">6 meses</a>
+              <a class="range-tab {% if period.key == '12m' %}active{% endif %}" href="?tab=metricas&rango=12m">1 anio</a>
+              <a class="range-tab {% if period.key == 'ytd' %}active{% endif %}" href="?tab=metricas&rango=ytd">Anio actual</a>
+            </div>
+            <form class="filters" method="get">
+              <input type="hidden" name="tab" value="metricas">
+              <label class="field"><span>Anio</span><select name="anio" multiple>{% for year in available_years %}<option value="{{ year }}" {% if year in period.years %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+              <label class="field"><span>Mes</span><select name="mes" multiple>{% for number,name in months %}<option value="{{ number }}" {% if number in period.months %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+              <button class="btn primary" type="submit">Filtrar</button>
+            </form>
+            </div>
+          </div>
+          {% if money.missing_rates %}<div class="alert" style="margin:14px 14px 0">No hay cotizaciones del dolar blue cargadas: se muestran pesos. Correr <code>python manage.py sync_blue_dollar</code>.</div>{% endif %}
+          {% if money.currency == 'USD' %}<p class="muted" style="margin:12px 14px 0;font-size:13px">Cada venta y costo se convierte con el dolar blue (venta) del dia en que se cargo.</p>{% endif %}
+          <div class="kpis">
+            {% with c=compare.sales %}<div class="kpi sales"><span>Ventas</span><strong>{{ totals.sales|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior · {{ totals.sale_count|whole }} ventas</small></div>{% endwith %}
+            {% with c=compare.costs %}<div class="kpi costs"><span>Costos</span><strong>{{ totals.costs|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior · {{ totals.cost_count|whole }} mov.</small></div>{% endwith %}
+            {% with c=compare.result %}<div class="kpi {% if totals.result >= 0 %}ok{% else %}bad{% endif %}"><span>Resultado</span><strong>{{ totals.result|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior · margen {{ totals.margin_percent|whole }}%</small></div>{% endwith %}
+            {% with c=compare.units %}<div class="kpi"><span>{{ business.unit_plural|capfirst }} vendidas</span><strong>{{ totals.units|qty }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior</small></div>{% endwith %}
+            {% with c=compare.avg_price_per_unit %}<div class="kpi"><span>Precio promedio por {{ business.unit_singular }}</span><strong>{{ totals.avg_price_per_unit|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior</small></div>{% endwith %}
+            <div class="kpi"><span>Costo variable por {{ business.unit_singular }}</span><strong>{{ totals.variable_cost_per_unit|money:sym }}</strong><small>Insumos y lo que crece con la produccion</small></div>
+            {% with c=compare.contribution %}<div class="kpi"><span>Contribucion</span><strong>{{ totals.contribution|money:sym }}</strong><small>Ventas - costos variables ({{ totals.contribution_percent|whole }}%) · <b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b></small></div>{% endwith %}
+            <div class="kpi"><span>Costos fijos</span><strong>{{ totals.fixed_costs|money:sym }}</strong><small>{% if totals.break_even_units %}Equilibrio: {{ totals.break_even_units|whole }} {{ unit }} en el periodo{% else %}Sin punto de equilibrio calculable{% endif %}</small></div>
+          </div>
+          <div class="insights">
+            <div class="insight"><span>Producto principal</span><strong>{% if charts.top_product %}{{ charts.top_product.name }} · {{ charts.top_product.total|money:sym }}{% else %}Sin datos{% endif %}</strong></div>
+            <div class="insight"><span>Cliente principal</span><strong>{% if charts.top_client %}{{ charts.top_client.name }} · {{ charts.top_client.total|money:sym }}{% else %}Sin datos{% endif %}</strong></div>
+            <div class="insight"><span>A cobrar (ventas del periodo)</span><strong>{{ totals.unpaid|money:sym }}</strong><small>Detalle en Cuenta corriente</small></div>
+          </div>
+          <div class="charts">
+            <div class="chart main"><h3>{{ business.unit_plural|capfirst }} vendidas por mes + resultado</h3><div class="vbars combo">{% if charts.monthly_result_points %}<svg class="result-line" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="{{ charts.monthly_result_points }}"></polyline></svg>{% endif %}{% for row in charts.monthly_rows %}<div class="vbar"><i style="--h:{{ row.percent }}%;height:{{ row.percent }}%"></i><span>{{ row.label }}</span><strong>{{ row.units|whole }} {{ unit }}</strong><small>{{ row.result|money:sym }}</small></div>{% empty %}<p class="muted">Sin ventas.</p>{% endfor %}</div></div>
+            <div class="chart"><h3>Ventas por dia</h3><div class="bar-list">{% for row in charts.daily_rows %}<div class="bar-row sales-day"><span>{{ row.label }}</span><div class="bar-track"><i style="--w:{{ row.sales_percent }}%;width:{{ row.sales_percent }}%"></i></div><strong>{{ row.sales|money:sym }}</strong><strong>{{ row.units|qty }} {{ unit }}</strong></div>{% empty %}<p class="muted">Sin ventas.</p>{% endfor %}{% if charts.daily_rows %}<div class="bar-row sales-day bar-summary"><span>Prom.</span><div></div><strong>{{ charts.daily_average.sales|money:sym }}</strong><strong>{{ charts.daily_average.units|qty }} {{ unit }}</strong></div>{% endif %}</div></div>
+            <div class="chart"><h3>Costos por rubro</h3><div class="bar-list">{% for row in charts.cost_bars %}<div class="bar-row cost-metric"><span>{{ row.category }}</span><div class="bar-track cost"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%"></i></div><strong>{{ row.total|money:sym }}</strong><form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.category_id }}"><input type="hidden" name="return_tab" value="metricas"><button class="mini-btn" type="submit" title="Ocultar rubro del grafico">X</button></form></div>{% empty %}<p class="muted">Sin costos.</p>{% endfor %}</div>{% if charts.hidden_cost_categories %}<div class="hidden-cats">{% for row in charts.hidden_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.id }}"><input type="hidden" name="return_tab" value="metricas"><button type="submit">Mostrar {{ row.name }}</button></form>{% endfor %}</div>{% endif %}</div>
+            <div class="chart main"><h3>Rubros: fijo o variable (toca para cambiar)</h3><div class="cat-list">{% for category in all_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_type_toggle"><input type="hidden" name="category_id" value="{{ category.id }}"><input type="hidden" name="return_tab" value="metricas"><button class="cat-chip {{ category.cost_type }}" type="submit" title="Cambiar a {% if category.cost_type == 'fixed' %}variable{% else %}fijo{% endif %}">{{ category.name }} · {% if category.cost_type == 'fixed' %}Fijo{% else %}Variable{% endif %}</button></form>{% endfor %}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Variable = sube si producis mas (carne, harina, cajas). Fijo = se paga igual (sueldos, alquiler). Define la contribucion por cliente y el punto de equilibrio.</p></div>
+          </div>
+        </section>
+      </section>
+
+      {# ================= CLIENTES ================= #}
+      <section class="app-section" id="clientes" hidden>
+        <section class="metrics">
+          <div class="metrics-head">
+            <div><h1>Clientes</h1><p>{{ period.label }} · costo variable {{ totals.variable_cost_per_unit|money:sym }} por {{ business.unit_singular }}</p></div>
+          </div>
+          <div class="panel-body">
+            <div class="sheet">
+              <table>
+                <thead><tr><th>Cliente</th><th class="right">{{ business.unit_plural|capfirst }}</th><th class="right">Monto</th><th class="right" title="Ventas menos costo variable de lo que compro">Contribucion</th><th class="right">Precio prom.</th><th class="right">Precio actual</th><th>Activo</th></tr></thead>
+                <tbody>
+                  {% for client in clients %}
+                  <tr>
+                    <td><strong>{{ client.name }}</strong></td>
+                    <td class="right">{{ client.units|qty }}</td>
+                    <td class="right">{{ client.total|money:sym }}</td>
+                    <td class="right">{{ client.contribution|money:sym }}</td>
+                    <td class="right">{{ client.avg_price|money:sym }}</td>
+                    <td class="right">
+                      <form class="inline-price" method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
+                        <input name="current_price" value="{{ client.current_price|whole }}" inputmode="decimal" placeholder="{{ client.latest_price|whole }}" aria-label="Precio actual de {{ client.name }}">
+                        <button class="mini-btn" type="submit" title="Guardar precio">OK</button>
+                      </form>
+                    </td>
+                    <td>
+                      <form class="inline-price" method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}">
+                        <label class="check"><input type="checkbox" name="active" {% if client.active %}checked{% endif %} onchange="this.form.submit()"> Activo</label>
+                      </form>
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="7">Todavia no hay clientes.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      {# ================= CUENTA CORRIENTE ================= #}
+      <section class="app-section" id="cuenta" hidden>
+        <section class="metrics">
+          <div class="metrics-head"><div><h1>Cuenta corriente</h1><p>Ventas marcadas "A cobrar" menos los cobros registrados. Los cobros cancelan primero la deuda mas vieja.</p></div></div>
+          <div class="aging">
+            <div class="kpi {% if receivable_totals.balance > 0 %}bad{% else %}ok{% endif %}"><span>Total a cobrar</span><strong>{{ receivable_totals.balance|ars }}</strong><small>{{ receivables|length }} clientes con saldo</small></div>
+            <div class="kpi"><span>0 a 30 dias</span><strong>{{ receivable_totals|get_item:"0-30"|ars }}</strong></div>
+            <div class="kpi"><span>31 a 60 dias</span><strong>{{ receivable_totals|get_item:"31-60"|ars }}</strong></div>
+            <div class="kpi bad"><span>Mas de 60 dias</span><strong>{{ receivable_totals|get_item:"+60"|ars }}</strong></div>
+          </div>
+          <div class="panel-body grid">
+            <div class="sheet">
+              <table>
+                <thead><tr><th>Cliente</th><th class="right">Saldo</th><th class="right">0-30</th><th class="right">31-60</th><th class="right">+60</th><th class="right">Deuda mas vieja</th><th></th></tr></thead>
+                <tbody>
+                  {% for row in receivables %}
+                  <tr>
+                    <td><strong>{{ row.name }}</strong></td>
+                    <td class="right">{% if row.balance < 0 %}<span class="pill neutral">A favor {{ row.balance|ars }}</span>{% else %}{{ row.balance|ars }}{% endif %}</td>
+                    <td class="right">{{ row.buckets|get_item:"0-30"|ars }}</td>
+                    <td class="right">{{ row.buckets|get_item:"31-60"|ars }}</td>
+                    <td class="right">{% if row.buckets|get_item:"+60" %}<span class="pill bad">{{ row.buckets|get_item:"+60"|ars }}</span>{% else %}$ 0{% endif %}</td>
+                    <td class="right">{% if row.balance > 0 %}{{ row.oldest_days }} dias{% endif %}</td>
+                    <td>{% if row.balance > 0 %}<button class="btn small gold" type="button" data-pay-client="{{ row.name }}" data-pay-amount="{{ row.balance|floatformat:0 }}">Cobrar</button>{% endif %}</td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="7">Nadie debe nada. Las ventas cargadas como "A cobrar" aparecen aca.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <form class="panel" method="post" id="paymentForm" style="box-shadow:none">
+                {% csrf_token %}<input type="hidden" name="action" value="payment">
+                <div class="panel-head"><div><h2>Registrar cobro</h2><p>No hace falta editar las ventas: el cobro se descuenta del saldo.</p></div></div>
+                <div class="panel-body">
+                  <label class="field"><span>Cliente</span><input name="client" id="payClient" list="clients" required autocomplete="off"></label>
+                  <label class="field"><span>Importe</span><input name="amount" id="payAmount" inputmode="decimal" required></label>
+                  <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+                  <label class="field"><span>Medio</span><select name="method">{% for value,label in payment_methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+                  <label class="field"><span>Nota</span><input name="notes" placeholder="Opcional"></label>
+                  <button class="btn primary full" type="submit" data-save-button>Guardar cobro</button>
+                </div>
+              </form>
+              <h3 style="margin:14px 0 8px">Ultimos cobros</h3>
+              <div class="mini-list">{% for payment in recent_payments %}<div class="mini"><div><strong>{{ payment.client.name }} · {{ payment.amount|ars }}</strong><br><span>{{ payment.date|date:"d/m/Y" }} · {{ payment.get_method_display }}{% if payment.notes %} · {{ payment.notes }}{% endif %}</span></div><form method="post" onsubmit="return confirm('Borrar este cobro?')">{% csrf_token %}<input type="hidden" name="action" value="payment_delete"><input type="hidden" name="payment_id" value="{{ payment.id }}"><button class="mini-btn danger" type="submit" title="Borrar cobro">X</button></form></div>{% empty %}<p class="muted">Sin cobros registrados.</p>{% endfor %}</div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      {# ================= INSUMOS ================= #}
+      <section class="app-section" id="insumos" hidden>
+        <section class="metrics">
+          <div class="metrics-head"><div><h1>Insumos</h1><p>Stock = compras (desde Costos o Entrada) - consumos ± ajustes por conteo.</p></div></div>
+          <div class="panel-body">
+            <div class="sheet">
+              <table>
+                <thead><tr><th>Insumo</th><th class="right">Stock</th><th class="right">Minimo</th><th>Estado</th><th class="right">Ultimo costo unit.</th><th class="right">Valor en stock</th><th>Ajustes</th></tr></thead>
+                <tbody>
+                  {% for row in supplies %}
+                  <tr>
+                    <td><strong>{{ row.supply.name }}</strong></td>
+                    <td class="right">{{ row.stock|qty }} {{ row.supply.unit }}</td>
+                    <td class="right">{{ row.supply.min_stock|qty }}</td>
+                    <td>{% if row.empty %}<span class="pill bad">Sin stock</span>{% elif row.low %}<span class="pill warn">Bajo</span>{% else %}<span class="pill">OK</span>{% endif %}</td>
+                    <td class="right">{% if row.unit_cost %}{{ row.unit_cost|ars }} / {{ row.supply.unit }}{% else %}—{% endif %}</td>
+                    <td class="right">{% if row.value %}{{ row.value|ars }}{% else %}—{% endif %}</td>
+                    <td><form class="inline-price" method="post" style="justify-content:flex-start">{% csrf_token %}<input type="hidden" name="action" value="supply_update"><input type="hidden" name="supply_id" value="{{ row.supply.id }}"><input type="hidden" name="active" value="on"><input name="min_stock" value="{{ row.supply.min_stock|floatformat:'-3' }}" inputmode="decimal" style="width:80px" aria-label="Minimo"><button class="mini-btn" type="submit" title="Guardar minimo">OK</button></form></td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="7">Todavia no hay insumos. Agrega el primero abajo (ej: Harina en kg).</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <div class="grid even" style="margin-top:14px">
+          <form class="panel" method="post">
+            {% csrf_token %}<input type="hidden" name="action" value="stock">
+            <div class="panel-head"><div><h2>Movimiento de stock</h2><p>Las compras conviene cargarlas como Costo (suma stock y gasto a la vez).</p></div></div>
+            <div class="panel-body form-grid">
+              <label class="field wide"><span>Insumo</span><select name="supply_id" required>{% for row in supplies %}<option value="{{ row.supply.id }}">{{ row.supply.name }} ({{ row.supply.unit }})</option>{% endfor %}</select></label>
+              <label class="field wide"><span>Tipo</span><select name="kind"><option value="out">Consumo (uso en produccion)</option><option value="count">Conteo fisico (lo que hay ahora)</option><option value="in">Entrada sin costo (regalo, devolucion)</option></select></label>
+              <label class="field"><span>Cantidad</span><input name="quantity" inputmode="decimal" required></label>
+              <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+              <label class="field wide"><span>Nota</span><input name="notes" placeholder="Opcional"></label>
+              <button class="btn primary full" type="submit" style="grid-column:1/-1" {% if not supplies %}disabled{% endif %}>Guardar movimiento</button>
+            </div>
+          </form>
+          <form class="panel" method="post">
+            {% csrf_token %}<input type="hidden" name="action" value="supply">
+            <div class="panel-head"><div><h2>Nuevo insumo</h2><p>Ej: Harina (kg), Cajas chicas (u), Aceite (l).</p></div></div>
+            <div class="panel-body form-grid">
+              <label class="field wide"><span>Nombre</span><input name="supply_name" required></label>
+              <label class="field"><span>Unidad</span><select name="unit">{% for value,label in supply_units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+              <label class="field"><span>Stock minimo</span><input name="min_stock" inputmode="decimal" placeholder="0"></label>
+              <button class="btn gold full" type="submit" style="grid-column:1/-1">Agregar insumo</button>
+            </div>
+          </form>
+        </div>
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-head"><div><h2>Ultimos movimientos de stock</h2></div></div>
+          <div class="panel-body"><div class="mini-list">{% for movement in recent_stock %}<div class="mini"><div><strong>{{ movement.supply.name }} · {% if movement.kind == "out" %}-{% elif movement.kind == "in" %}+{% endif %}{{ movement.quantity|qty }} {{ movement.supply.unit }}</strong><br><span>{{ movement.date|date:"d/m/Y" }} · {{ movement.get_kind_display }}{% if movement.notes %} · {{ movement.notes }}{% endif %}</span></div><form method="post" onsubmit="return confirm('Borrar este movimiento?')">{% csrf_token %}<input type="hidden" name="action" value="stock_delete"><input type="hidden" name="movement_id" value="{{ movement.id }}"><button class="mini-btn danger" type="submit">X</button></form></div>{% empty %}<p class="muted">Sin movimientos.</p>{% endfor %}</div></div>
+        </section>
+      </section>
+    </section>
+  </main>
+  {% endwith %}
+
+  <datalist id="clients">{% for client in client_suggestions %}<option value="{{ client }}">{% endfor %}</datalist>
+  {% if business.notice_text %}
+  <div class="modal" id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="modal-card notice-card">
+      <h2 id="noticeTitle">Aviso</h2>
+      <p>{{ business.notice_text }}</p>
+      <div class="notice-actions">
+        <button class="btn" type="button" data-notice-dismiss>Cerrar</button>
+        {% if business.notice_link %}<a class="btn primary" href="{{ business.notice_link }}" target="_blank" rel="noopener">Contactar</a>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  <div class="modal" id="productModal" hidden>
+    <form class="modal-card" method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="product">
+      <div class="modal-head"><h2>Nuevo producto</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
+      <label class="field"><span>Nombre</span><input name="product_name" required placeholder="Ej: Docena promo"></label>
+      <label class="field"><span>Precio sugerido</span><input name="suggested_price" inputmode="decimal" placeholder="0"></label>
+      <label class="check"><input type="checkbox" name="counts_as_unit" checked> Suma {{ business.unit_plural }} vendidas (desmarcar para envios u otros cargos)</label>
+      <button class="btn primary full" type="submit">Guardar producto</button>
+    </form>
+  </div>
+  <div class="modal" id="clientModal" hidden>
+    <form class="modal-card" method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="client">
+      <div class="modal-head"><h2>Nuevo cliente</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
+      <label class="field"><span>Nombre</span><input name="client_name" required placeholder="Ej: Bar Centro"></label>
+      <label class="field"><span>Precio actual por {{ business.unit_singular }}</span><input name="current_price" inputmode="decimal" placeholder="0"></label>
+      <button class="btn primary full" type="submit">Guardar cliente</button>
+    </form>
+  </div>
+  <div class="modal" id="costTypeModal" hidden>
+    <form class="modal-card" method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="cost_type">
+      <div class="modal-head"><h2>Nuevo tipo de costo</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
+      <label class="field"><span>Rubro</span><input name="category_name" required placeholder="Ej: SERVICIOS" list="categoryNames"></label>
+      <label class="field"><span>Item</span><input name="item_name" placeholder="Ej: GAS"></label>
+      <label class="field"><span>Si el rubro es nuevo, es costo...</span><select name="cost_type"><option value="variable">Variable (crece con la produccion)</option><option value="fixed">Fijo (se paga igual)</option></select></label>
+      <button class="btn primary full" type="submit">Guardar tipo</button>
+    </form>
+    <datalist id="categoryNames">{% for category in cost_categories %}<option value="{{ category.name }}">{% endfor %}</datalist>
+  </div>
+  <div class="modal" id="saleEditModal" hidden>
+    <form class="modal-card" method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="sale_update"><input type="hidden" name="sale_id" id="editSaleId"><input type="hidden" name="return_fecha" value="{{ selected_date|date:'Y-m-d' }}">
+      <div class="modal-head"><h2>Editar venta</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
+      <label class="field"><span>Fecha</span><input type="date" name="date" id="editSaleDate"></label>
+      <label class="field"><span>Cliente</span><input name="client" id="editSaleClient" list="clients" autocomplete="off"></label>
+      <label class="field"><span>Producto</span><select name="product_id" id="editSaleProduct">{% for product in products %}<option value="{{ product.id }}">{{ product.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Cantidad ({{ business.unit_plural }})</span><input name="quantity" id="editSaleQuantity" inputmode="decimal" required></label>
+      <label class="field"><span>Precio</span><input name="unit_price" id="editSalePrice" inputmode="decimal"></label>
+      <label class="check"><input type="checkbox" name="paid" id="editSalePaid"> Cobrado</label>
+      <label class="field"><span>Nota</span><input name="notes" id="editSaleNotes"></label>
+      <button class="btn primary full" type="submit">Actualizar venta</button>
+    </form>
+  </div>
+  <div class="modal" id="costEditModal" hidden>
+    <form class="modal-card" method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="cost_update"><input type="hidden" name="cost_id" id="editCostId"><input type="hidden" name="return_fecha" value="{{ selected_date|date:'Y-m-d' }}">
+      <div class="modal-head"><h2>Editar costo</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
+      <label class="field"><span>Fecha</span><input type="date" name="date" id="editCostDate"></label>
+      <label class="field"><span>Rubro</span><select name="category_id" id="editCostCategory">{% for category in cost_categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Item</span><select name="item" id="editCostItem"></select></label>
+      <label class="field"><span>Importe</span><input name="amount" id="editCostAmount" inputmode="decimal" required></label>
+      <label class="field"><span>Proveedor</span><input name="supplier" id="editCostSupplier"></label>
+      {% if all_supplies %}
+      <label class="field"><span>Insumo comprado</span><select name="supply_id" id="editCostSupply"><option value="">— No es compra de insumo —</option>{% for supply in all_supplies %}<option value="{{ supply.id }}">{{ supply.name }} ({{ supply.unit }})</option>{% endfor %}</select></label>
+      <label class="field"><span>Cantidad comprada</span><input name="supply_quantity" id="editCostSupplyQty" inputmode="decimal"></label>
+      {% endif %}
+      <label class="check"><input type="checkbox" name="paid" id="editCostPaid"> Pagado</label>
+      <label class="field"><span>Nota</span><input name="notes" id="editCostNotes"></label>
+      <button class="btn primary full" type="submit">Actualizar costo</button>
+    </form>
+  </div>
+  {{ product_prices_json|json_script:"productPricesData" }}
+  {{ client_prices_json|json_script:"clientPricesData" }}
+  {{ cost_category_items_json|json_script:"costItemsData" }}
+  <script>
+    const $=id=>document.getElementById(id);
+    const appTabs=document.querySelectorAll(".app-tab[data-section]");
+    function setSection(id){if(!$(id))id="carga";appTabs.forEach(x=>x.classList.toggle("active",x.dataset.section===id));document.querySelectorAll(".app-section").forEach(x=>x.hidden=x.id!==id)}
+    appTabs.forEach(btn=>btn.addEventListener("click",()=>{setSection(btn.dataset.section);history.replaceState(null,"","?tab="+btn.dataset.section)}));
+    setSection(new URLSearchParams(location.search).get("tab")||"carga");
+    const tabs=document.querySelectorAll(".tab");
+    function filterBook(kind){document.querySelectorAll("[data-book-row]").forEach(row=>row.hidden=row.dataset.bookRow!==kind);document.querySelectorAll("[data-book-empty-kind]").forEach(row=>row.hidden=row.dataset.bookEmptyKind!==kind)}
+    tabs.forEach(btn=>btn.addEventListener("click",()=>{tabs.forEach(x=>x.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".tab-panel").forEach(p=>p.hidden=p.id!==btn.dataset.tab);filterBook(btn.dataset.tab==="cost"?"cost":"sale")}));
+    filterBook("sale");
+    const productPrices=JSON.parse($("productPricesData").textContent);
+    const clientPrices=JSON.parse($("clientPricesData").textContent);
+    const costCategoryItems=JSON.parse($("costItemsData").textContent);
+    const product=$("productId"), clientName=$("clientName"), qty=$("qty"), price=$("price"), total=$("saleTotal");
+    const costCategory=$("costCategory"), costItem=$("costItem");
+    function clean(v){v=String(v||"0").replace("$","").replaceAll(" ","");if(v.includes(",")&&v.includes(".")){v=v.lastIndexOf(",")>v.lastIndexOf(".")?v.replaceAll(".","").replace(",","."):v.replaceAll(",","")}else if(v.includes(",")){const d=v.split(",").pop();v=d.length===3?v.replace(",",""):v.replace(",",".")}else if(v.includes(".")){const d=v.split(".").pop();if(d.length===3)v=v.replace(".","")}return Number(v)||0}
+    function cleanQty(v){return Number(String(v||"0").replace(",","."))||0}
+    function clientPrice(){if(!clientName)return "";const key=Object.keys(clientPrices).find(name=>name.toLowerCase()===clientName.value.trim().toLowerCase());return key?clientPrices[key]:""}
+    function calc(){if(total)total.value="$ "+Math.round(cleanQty(qty&&qty.value)*clean(price&&price.value)).toLocaleString("es-AR")}
+    function fillCostItems(categoryEl,itemEl,selected){if(!categoryEl||!itemEl)return;const items=costCategoryItems[categoryEl.value]||[];itemEl.innerHTML="";items.forEach(item=>{const o=document.createElement("option");o.value=item;o.textContent=item;if(item===selected)o.selected=true;itemEl.appendChild(o)});if(selected&&![...itemEl.options].some(o=>o.value===selected)){const o=document.createElement("option");o.value=selected;o.textContent=selected;o.selected=true;itemEl.appendChild(o)}if(!itemEl.options.length){const o=document.createElement("option");o.value="Costo general";o.textContent="Costo general";itemEl.appendChild(o)}}
+    [qty,price].forEach(el=>el&&el.addEventListener("input",calc));
+    clientName&&clientName.addEventListener("change",()=>{const byClient=clientPrice();if(price&&byClient)price.value=byClient;calc()});
+    product&&product.addEventListener("change",()=>{if(price)price.value=clientPrice()||productPrices[product.value]||"";calc()});
+    costCategory&&costCategory.addEventListener("change",()=>fillCostItems(costCategory,costItem));
+    fillCostItems(costCategory,costItem);
+    if(price&&!price.value&&product)price.value=productPrices[product.value]||"";
+    document.querySelectorAll("[data-modal-open]").forEach(btn=>btn.addEventListener("click",()=>{const el=$(btn.dataset.modalOpen);if(el)el.hidden=false}));
+    document.querySelectorAll("[data-modal-close]").forEach(btn=>btn.addEventListener("click",()=>btn.closest(".modal").hidden=true));
+    document.querySelectorAll(".modal").forEach(modal=>modal.addEventListener("click",e=>{if(e.target===modal&&modal.id!=="noticeModal")modal.hidden=true}));
+    document.querySelectorAll("[data-notice-dismiss]").forEach(btn=>btn.addEventListener("click",()=>$("noticeModal").hidden=true));
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal:not(#noticeModal)").forEach(m=>m.hidden=true)});
+    document.querySelectorAll("[data-edit-sale]").forEach(btn=>btn.addEventListener("click",()=>{const d=btn.dataset;$("editSaleId").value=d.id;$("editSaleDate").value=d.date;$("editSaleClient").value=d.client;$("editSaleProduct").value=d.product;$("editSaleQuantity").value=d.quantity;$("editSalePrice").value=d.price;$("editSalePaid").checked=d.paid==="1";$("editSaleNotes").value=d.notes;$("saleEditModal").hidden=false}));
+    const editCostCategory=$("editCostCategory"), editCostItem=$("editCostItem");
+    editCostCategory&&editCostCategory.addEventListener("change",()=>fillCostItems(editCostCategory,editCostItem));
+    document.querySelectorAll("[data-edit-cost]").forEach(btn=>btn.addEventListener("click",()=>{const d=btn.dataset;$("editCostId").value=d.id;$("editCostDate").value=d.date;editCostCategory.value=d.category;fillCostItems(editCostCategory,editCostItem,d.item);$("editCostAmount").value=d.amount;$("editCostSupplier").value=d.supplier;if($("editCostSupply")){$("editCostSupply").value=d.supply||"";$("editCostSupplyQty").value=d.supplyQty||""}$("editCostPaid").checked=d.paid==="1";$("editCostNotes").value=d.notes;$("costEditModal").hidden=false}));
+    document.querySelectorAll("[data-pay-client]").forEach(btn=>btn.addEventListener("click",()=>{$("payClient").value=btn.dataset.payClient;$("payAmount").value=btn.dataset.payAmount;$("payAmount").focus()}));
+    document.querySelectorAll("form[method=post]").forEach(form=>form.addEventListener("submit",e=>{if(e.defaultPrevented)return;form.querySelectorAll("button[type=submit]").forEach(b=>{b.classList.add("loading");setTimeout(()=>b.disabled=true,0)})}));
+    document.querySelectorAll("[data-save-button]").forEach(btn=>btn.addEventListener("click",()=>{try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type="sine";osc.frequency.value=740;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.02);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.16);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.17)}catch(e){}}));
+    calc();
+  </script>
+{% endif %}
+</body>
+</html>

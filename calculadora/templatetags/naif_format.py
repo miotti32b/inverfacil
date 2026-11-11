@@ -37,3 +37,21 @@ def qty(value):
         number = Decimal("0.00")
     integer, decimals = f"{number:,.2f}".split(".")
     return f"{integer.replace(',', '.')},{decimals}"
+
+
+@register.filter
+def pct(value):
+    """Variacion porcentual con signo: +12% / -5%. Sin dato previo: guion."""
+    if value is None or value == "":
+        return "—"
+    number = _whole_number(value)
+    return f"+{number}%" if number > 0 else f"{number}%"
+
+
+
+@register.filter
+def get_item(mapping, key):
+    try:
+        return mapping.get(key)
+    except AttributeError:
+        return None

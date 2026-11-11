@@ -1,17 +1,17 @@
-﻿{% load static naif_format %}
+{% load static naif_format %}
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Distribuidora Rodriguez Billetera CEO</title>
+  <title>{{ business.name }} Billetera</title>
   <style>
     *,*::before,*::after{box-sizing:border-box}
-    :root{--red:#e6531f;--red-dark:#b73512;--gold:#f7b526;--gold-2:#fff0b8;--ink:#25140b;--muted:#7b6254;--paper:#fff7e8;--panel:#fffdfa;--line:#f0d3a9;--soft:#fff0cf;--ok:#087443;--bad:#b42318;--blue:#0e7490;--shadow:0 14px 36px rgba(126,65,16,.14)}
+    :root{--red:{{ business.color_primary }};--red-dark:{{ business.color_primary_dark }};--gold:{{ business.color_accent }};--gold-2:{{ business.color_accent_soft }};--ink:#201611;--muted:#776b5e;--paper:#fffaf0;--panel:#fffdf7;--line:#eadfbd;--soft:#fff3cf;--ok:#087443;--bad:#b42318;--blue:#0e7490;--shadow:0 14px 36px rgba(82,28,0,.12)}
     body{margin:0;background:linear-gradient(180deg,#fff7df,#fffaf0 38%,#f7efe0);color:var(--ink);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     button,input,select{font:inherit}a{color:inherit;text-decoration:none}h1,h2,h3,p{margin-top:0}.muted{color:var(--muted)}
     input,select{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:11px 12px;outline:none}input:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(243,19,19,.12)}
-    .top{position:sticky;top:0;z-index:10;background:var(--red);border-bottom:3px solid var(--gold);box-shadow:0 8px 24px rgba(143,61,8,.18)}.top-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px}.brand-logo{width:78px;height:52px;border-radius:8px;object-fit:cover;border:2px solid var(--gold);box-shadow:0 8px 18px rgba(0,0,0,.13)}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.today{color:#fff1b8;font-size:13px;font-weight:900}
+    .top{position:sticky;top:0;z-index:10;background:var(--red);border-bottom:3px solid var(--gold);box-shadow:0 8px 24px rgba(143,8,8,.18)}.top-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px}.brand-mark{width:70px;height:44px;border-radius:8px;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:26px;font-weight:950;font-style:italic;text-shadow:1px 1px 0 #3a1609;background:var(--red-dark)}.brand-logo{width:78px;height:52px;border-radius:8px;object-fit:cover;border:2px solid var(--gold)}.message.error{border-color:#f5c2bd;background:#fff1f0;color:var(--bad)}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.today{color:#fff1b8;font-size:13px;font-weight:900}
     .btn{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink);padding:10px 13px;font-weight:900;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px}.btn.primary{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.btn.gold{background:var(--gold);border-color:#d4b73c;color:#4a210d}.btn.full{width:100%}.btn.loading::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);animation:sweep .8s linear infinite}
     .wrap{max-width:1280px;margin:0 auto;padding:18px}.app-tabs{display:flex;gap:8px;margin-bottom:14px}.app-tab{flex:0 1 190px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:11px 14px;font-weight:950;text-align:center}.app-tab.active{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}
     .messages{display:grid;gap:8px;margin-bottom:12px}.message{border:1px solid #bde8cb;background:#eefbf3;color:var(--ok);border-radius:8px;padding:10px 12px;font-weight:850;animation:rise .28s ease both}.warning{border:1px solid #fedf89;background:#fffaeb;color:#92400e;border-radius:8px;padding:10px 12px;font-weight:850;margin-bottom:12px}
@@ -30,7 +30,7 @@
 <body>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="{% url 'distribuidora_rodriguez' %}"><img class="brand-logo" src="{% static 'calculadora/img/drodriguez.png' %}" alt="Distribuidora Rodriguez"></a>
+      <a class="brand" href="{{ urls.erp }}">{% if business.logo %}<img class="brand-logo" src="{% static business.logo %}" alt="{{ business.name }}">{% else %}<span class="brand-mark">{{ business.name }}</span>{% endif %}</a>
       <div class="top-actions">
         <div class="today">{{ today|date:"d/m/Y" }}</div>
         <form method="post">
@@ -40,18 +40,18 @@
           <input type="hidden" name="display_currency" value="{% if currency == 'ARS' %}USD{% else %}ARS{% endif %}">
           <button class="btn gold" type="submit">{% if currency == 'ARS' %}Ver USD blue{% else %}Ver ARS{% endif %}</button>
         </form>
-        <a class="btn gold" href="{% url 'distribuidora_rodriguez' %}">ERP</a>
+        <a class="btn gold" href="{{ urls.erp }}">ERP</a>
       </div>
     </div>
   </header>
   <main class="wrap">
-    {% if messages %}<div class="messages">{% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}</div>{% endif %}
-    {% if currency_warning %}<div class="warning">No hay cotizaciones blue cargadas. Importalas con el comando de Bluelytics para ver USD histórico.</div>{% endif %}
+    {% if messages %}<div class="messages">{% for message in messages %}<div class="message {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% if currency_warning %}<div class="warning">No hay cotizaciones blue cargadas. Importalas con el comando de Bluelytics para ver USD historico (<code>python manage.py sync_blue_dollar</code>).</div>{% endif %}
     <div class="app-tabs">
       <button class="app-tab active" type="button" data-section="panel">Panel</button>
       <button class="app-tab" type="button" data-section="historial">Historial</button>
-      <button class="app-tab" type="button" data-section="config">Categorías</button>
-      <button class="app-tab" type="button" data-section="wallet-metricas">Métricas</button>
+      <button class="app-tab" type="button" data-section="config">Categorias</button>
+      <button class="app-tab" type="button" data-section="wallet-metricas">Metricas</button>
     </div>
 
     <section class="app-section" id="panel">
@@ -59,13 +59,13 @@
         <div class="metrics-head">
           <div class="filter-stack">
             <div class="quick-filters">
-              <a class="quick-filter {% if period_range == '7d' %}active{% endif %}" href="?tab=panel&rango=7d">Última semana</a>
-              <a class="quick-filter {% if period_range == '30d' %}active{% endif %}" href="?tab=panel&rango=30d">Últimos 30 dias</a>
+              <a class="quick-filter {% if period_range == '7d' %}active{% endif %}" href="?tab=panel&rango=7d">Ultima semana</a>
+              <a class="quick-filter {% if period_range == '30d' %}active{% endif %}" href="?tab=panel&rango=30d">Ultimos 30 dias</a>
               <a class="quick-filter {% if period_range == 'ytd' %}active{% endif %}" href="?tab=panel&rango=ytd">YTD</a>
             </div>
             <form class="filters" method="get">
               <input type="hidden" name="tab" value="panel">
-              <label class="field"><span>Año</span><select name="año">{% for year in years %}<option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+              <label class="field"><span>Anio</span><select name="anio">{% for year in years %}<option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
               <label class="field"><span>Mes</span><select name="mes">{% for number,name in months %}<option value="{{ number }}" {% if number == selected_month %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
               <button class="btn primary" type="submit">Ver mes</button>
             </form>
@@ -73,28 +73,28 @@
           </div>
         </div>
         <div class="kpis">
-          <div class="kpi income"><span>Ganancias Rodriguez</span><strong>{{ naif_profit|money:currency_symbol }}</strong><small>Resultado ERP del periodo</small></div>
+          <div class="kpi income"><span>Resultado {{ business.name }}</span><strong>{{ business_profit|money:currency_symbol }}</strong><small>Resultado ERP del periodo</small></div>
           <div class="kpi income"><span>Ingresos personales</span><strong>{{ incomes_total|money:currency_symbol }}</strong><small>Cargas manuales</small></div>
           <div class="kpi expense"><span>Gastos personales</span><strong>{{ expenses_total|money:currency_symbol }}</strong><small>Salida del periodo</small></div>
-          <div class="kpi balance"><span>Saldo disponible</span><strong>{{ balance|money:currency_symbol }}</strong><small>Sugerencia inversion 5%: {{ investment_suggestion|money:currency_symbol }}</small></div>
+          <div class="kpi balance"><span>Saldo disponible</span><strong>{{ balance|money:currency_symbol }}</strong><small>Sugerencia inversion {{ settings.investment_suggestion_percent|floatformat:"-2" }}%: {{ investment_suggestion|money:currency_symbol }}</small></div>
         </div>
         <div class="charts">
-          <div class="chart"><h3>Gastos por categoría</h3><div class="bar-list">{% for row in expense_bars %}<div class="bar-row"><span>{{ row.name }}</span><div class="bar-track"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%;background:{{ row.color }}"></i></div><strong>{{ row.total|money:currency_symbol }}</strong></div>{% empty %}<p class="muted">Sin gastos.</p>{% endfor %}</div></div>
+          <div class="chart"><h3>Gastos por categoria</h3><div class="bar-list">{% for row in expense_bars %}<div class="bar-row"><span>{{ row.name }}</span><div class="bar-track"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%;background:{{ row.color }}"></i></div><strong>{{ row.total|money:currency_symbol }}</strong></div>{% empty %}<p class="muted">Sin gastos.</p>{% endfor %}</div></div>
           <div class="chart"><h3>Movimiento diario</h3><div class="bar-list">{% for row in daily_rows %}<div class="bar-row"><span>{{ row.label }}</span><div class="bar-track blue"><i style="--w:70%;width:70%"></i></div><strong>{{ row.net|money:currency_symbol }}</strong></div>{% empty %}<p class="muted">Sin movimientos.</p>{% endfor %}</div></div>
         </div>
       </section>
       <div class="grid" style="margin-top:14px">
         <section class="panel">
-          <div class="panel-head"><div><h2>Agregar gasto</h2><p>Fecha, monto, categoría, descripcion y metodo de pago.</p></div></div>
+          <div class="panel-head"><div><h2>Agregar gasto</h2><p>Fecha, monto, categoria, descripcion y metodo de pago.</p></div></div>
           <div class="panel-body">
             <form method="post">
               {% csrf_token %}<input type="hidden" name="action" value="expense">
               <div class="form-grid">
                 <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}"></label>
-                <label class="field"><span>Categoría</span><select name="category_id">{% for category in active_categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+                <label class="field"><span>Categoria</span><select name="category_id">{% for category in active_categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
                 <label class="field"><span>Monto</span><input name="amount" inputmode="decimal" placeholder="0"></label>
-                <label class="field wide"><span>Descripción</span><input name="description" placeholder="Ej: supermercado"></label>
-                <label class="field"><span>Método</span><input name="payment_method" placeholder="Tarjeta, efectivo"></label>
+                <label class="field wide"><span>Descripcion</span><input name="description" placeholder="Ej: supermercado"></label>
+                <label class="field"><span>Metodo</span><input name="payment_method" placeholder="Tarjeta, efectivo"></label>
                 <label class="field full"><span>Nota</span><input name="notes" placeholder="Opcional"></label>
               </div>
               <button class="btn primary full" type="submit" data-save-button>Guardar gasto</button>
@@ -108,10 +108,10 @@
               {% csrf_token %}<input type="hidden" name="action" value="income">
               <div class="form-grid">
                 <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}"></label>
-                <label class="field"><span>Categoría</span><select name="category_id">{% for category in active_categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+                <label class="field"><span>Categoria</span><select name="category_id">{% for category in active_categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
                 <label class="field"><span>Monto</span><input name="amount" inputmode="decimal" placeholder="0"></label>
-                <label class="field wide"><span>Descripción</span><input name="description" placeholder="Ej: dividendos"></label>
-                <label class="field"><span>Método</span><input name="payment_method" placeholder="Banco, efectivo"></label>
+                <label class="field wide"><span>Descripcion</span><input name="description" placeholder="Ej: dividendos"></label>
+                <label class="field"><span>Metodo</span><input name="payment_method" placeholder="Banco, efectivo"></label>
                 <label class="field full"><span>Nota</span><input name="notes" placeholder="Opcional"></label>
               </div>
               <button class="btn gold full" type="submit" data-save-button>Guardar ingreso</button>
@@ -124,25 +124,25 @@
     <section class="app-section" id="historial" hidden>
       <section class="panel">
         <div class="panel-head">
-          <div><h2>Historial</h2><p>{% if history_date %}Movimientos del {{ history_date|date:"d/m/Y" }}{% else %}Últimos movimientos cargados{% endif %}.</p></div>
+          <div><h2>Historial</h2><p>{% if history_date %}Movimientos del {{ history_date|date:"d/m/Y" }}{% else %}Ultimos movimientos cargados{% endif %}.</p></div>
           <form class="filters" method="get">
             <input type="hidden" name="tab" value="historial">
-            <input type="hidden" name="año" value="{{ selected_year }}">
+            <input type="hidden" name="anio" value="{{ selected_year }}">
             <input type="hidden" name="mes" value="{{ selected_month }}">
             <input type="hidden" name="rango" value="{{ period_range }}">
             <label class="field"><span>Ver fecha</span><input type="date" name="hist_fecha" value="{{ history_date|date:'Y-m-d' }}"></label>
             <button class="btn gold" type="submit">Ver</button>
-            <a class="btn" href="?tab=historial&año={{ selected_year }}&mes={{ selected_month }}&rango={{ period_range }}">Limpiar</a>
+            <a class="btn" href="?tab=historial&anio={{ selected_year }}&mes={{ selected_month }}&rango={{ period_range }}">Limpiar</a>
           </form>
         </div>
-        <div class="panel-body"><div class="sheet"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th>Método</th><th class="right">Monto</th><th>Acciones</th></tr></thead><tbody>
+        <div class="panel-body"><div class="sheet"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Categoria</th><th>Descripcion</th><th>Metodo</th><th class="right">Monto</th><th>Acciones</th></tr></thead><tbody>
           {% for movement in movements %}
           <tr><td>{{ movement.date|date:"d/m/Y" }}</td><td>{% if movement.kind == "expense" %}<span class="pill warn">Gasto</span>{% else %}<span class="pill">Ingreso</span>{% endif %}</td><td>{{ movement.category.name }}</td><td>{{ movement.description }}</td><td>{{ movement.payment_method }}</td><td class="right">{{ movement.display_amount|money:currency_symbol }}</td><td><div class="mini-actions"><button class="mini-btn" type="button" data-edit-movement data-id="{{ movement.id }}" data-date="{{ movement.date|date:'Y-m-d' }}" data-kind="{{ movement.kind }}" data-category="{{ movement.category_id }}" data-description="{{ movement.description }}" data-amount="{{ movement.amount }}" data-method="{{ movement.payment_method }}" data-notes="{{ movement.notes }}">E</button><form method="post" onsubmit="return confirm('Eliminar movimiento?')">{% csrf_token %}<input type="hidden" name="action" value="movement_delete"><input type="hidden" name="movement_id" value="{{ movement.id }}"><button class="mini-btn danger" type="submit">X</button></form></div></td></tr>
-          {% empty %}<tr><td colspan="7">Todavía no hay movimientos en este periodo.</td></tr>{% endfor %}
+          {% empty %}<tr><td colspan="7">Todavia no hay movimientos en este periodo.</td></tr>{% endfor %}
         </tbody></table></div>
         <div class="pager">
           {% if history_page.has_previous %}<a class="btn" href="?{{ history_query_base }}&page={{ history_page.previous_page_number }}">Anterior</a>{% endif %}
-          <span>Página {{ history_page.number }} de {{ history_page.paginator.num_pages }}</span>
+          <span>Pagina {{ history_page.number }} de {{ history_page.paginator.num_pages }}</span>
           {% if history_page.has_next %}<a class="btn gold" href="?{{ history_query_base }}&page={{ history_page.next_page_number }}">Siguiente</a>{% endif %}
         </div></div>
       </section>
@@ -151,21 +151,21 @@
     <section class="app-section" id="wallet-metricas" hidden>
       <section class="metrics">
         <div class="metrics-head">
-          <div><h1>Métricas personales</h1><p>{{ period_start|date:"d/m/Y" }} - {{ period_end|date:"d/m/Y" }}</p></div>
+          <div><h1>Metricas personales</h1><p>{{ period_start|date:"d/m/Y" }} - {{ period_end|date:"d/m/Y" }}</p></div>
           <div class="quick-filters">
-            <a class="quick-filter {% if period_range == '7d' %}active{% endif %}" href="?tab=wallet-metricas&rango=7d">Última semana</a>
-            <a class="quick-filter {% if period_range == '30d' %}active{% endif %}" href="?tab=wallet-metricas&rango=30d">Últimos 30 dias</a>
+            <a class="quick-filter {% if period_range == '7d' %}active{% endif %}" href="?tab=wallet-metricas&rango=7d">Ultima semana</a>
+            <a class="quick-filter {% if period_range == '30d' %}active{% endif %}" href="?tab=wallet-metricas&rango=30d">Ultimos 30 dias</a>
             <a class="quick-filter {% if period_range == 'ytd' %}active{% endif %}" href="?tab=wallet-metricas&rango=ytd">YTD</a>
           </div>
         </div>
         <div class="kpis">
           <div class="kpi expense"><span>Gasto total</span><strong>{{ expenses_total|money:currency_symbol }}</strong><small>Consumo personal del periodo</small></div>
-          <div class="kpi income"><span>Ingresos + Rodriguez</span><strong>{{ available_total|money:currency_symbol }}</strong><small>Base disponible del periodo</small></div>
+          <div class="kpi income"><span>Ingresos + {{ business.name }}</span><strong>{{ available_total|money:currency_symbol }}</strong><small>Base disponible del periodo</small></div>
           <div class="kpi balance"><span>Saldo personal</span><strong>{{ balance|money:currency_symbol }}</strong><small>Disponible luego de gastos</small></div>
-          <div class="kpi"><span>Inversión sugerida</span><strong>{{ investment_suggestion|money:currency_symbol }}</strong><small>5% del disponible</small></div>
+          <div class="kpi"><span>Inversion sugerida</span><strong>{{ investment_suggestion|money:currency_symbol }}</strong><small>{{ settings.investment_suggestion_percent|floatformat:"-2" }}% del disponible</small></div>
         </div>
         <div class="charts">
-          <div class="chart"><h3>Distribución de gastos</h3><div class="bar-list">{% for row in expense_bars %}<div class="bar-row"><span>{{ row.name }}</span><div class="bar-track"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%;background:{{ row.color }}"></i></div><strong>{{ row.total|money:currency_symbol }}</strong></div>{% empty %}<p class="muted">Sin gastos.</p>{% endfor %}</div></div>
+          <div class="chart"><h3>Distribucion de gastos</h3><div class="bar-list">{% for row in expense_bars %}<div class="bar-row"><span>{{ row.name }}</span><div class="bar-track"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%;background:{{ row.color }}"></i></div><strong>{{ row.total|money:currency_symbol }}</strong></div>{% empty %}<p class="muted">Sin gastos.</p>{% endfor %}</div></div>
           <div class="chart"><h3>Presupuesto usado</h3><div class="bar-list">{% for row in budget_rows %}<div class="bar-row"><span>{{ row.category.name }}</span><div class="bar-track {% if row.percent <= 100 %}good{% endif %}"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%"></i></div><strong>{{ row.spent|money:currency_symbol }}</strong></div>{% empty %}<p class="muted">Sin presupuestos.</p>{% endfor %}</div></div>
         </div>
       </section>
@@ -174,19 +174,19 @@
     <section class="app-section" id="config" hidden>
       <div class="grid">
         <section class="panel">
-          <div class="panel-head"><div><h2>Categorías</h2><p>Editables desde la app o Django Admin.</p></div></div>
+          <div class="panel-head"><div><h2>Categorias</h2><p>Editables desde la app o Django Admin.</p></div></div>
           <div class="panel-body">
             <form method="post" class="form-grid">
               {% csrf_token %}<input type="hidden" name="action" value="category">
-              <label class="field wide"><span>Nueva categoría</span><input name="category_name" placeholder="Ej: Mascotas"></label>
+              <label class="field wide"><span>Nueva categoria</span><input name="category_name" placeholder="Ej: Mascotas"></label>
               <label class="field"><span>Color</span><input name="color" value="#776b5e"></label>
-              <button class="btn primary full" type="submit">Agregar categoría</button>
+              <button class="btn primary full" type="submit">Agregar categoria</button>
             </form>
             <div class="category-list" style="margin-top:12px">{% for category in categories %}<form method="post" class="category-pill">{% csrf_token %}<input type="hidden" name="action" value="category_toggle"><input type="hidden" name="category_id" value="{{ category.id }}"><span class="swatch" style="--c:{{ category.color }}"></span><span>{{ category.name }}</span><button class="mini-btn {% if category.active %}{% else %}danger{% endif %}" type="submit">{% if category.active %}On{% else %}Off{% endif %}</button></form>{% endfor %}</div>
           </div>
         </section>
         <section class="panel">
-          <div class="panel-head"><div><h2>Presupuestos</h2><p>Limites mensuales por categoría.</p></div></div>
+          <div class="panel-head"><div><h2>Presupuestos</h2><p>Limites mensuales por categoria.</p></div></div>
           <div class="panel-body">
             <div class="budget-grid">{% for row in budget_rows %}<div class="budget"><strong>{{ row.category.name }}</strong><small>{{ row.spent|money:currency_symbol }} / {{ row.amount|money:currency_symbol }}</small><div class="bar-track"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%"></i></div><form method="post">{% csrf_token %}<input type="hidden" name="action" value="budget"><input type="hidden" name="category_id" value="{{ row.category.id }}"><input name="amount" placeholder="Presupuesto"><button class="btn gold full" type="submit" style="margin-top:6px">Guardar</button></form></div>{% endfor %}</div>
           </div>
@@ -201,10 +201,10 @@
       <div class="modal-head"><h2>Editar movimiento</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
       <label class="field"><span>Fecha</span><input type="date" name="date" id="editMovementDate"></label>
       <label class="field"><span>Tipo</span><select name="kind" id="editMovementKind"><option value="expense">Gasto</option><option value="income">Ingreso</option></select></label>
-      <label class="field"><span>Categoría</span><select name="category_id" id="editMovementCategory">{% for category in active_categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Categoria</span><select name="category_id" id="editMovementCategory">{% for category in active_categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
       <label class="field"><span>Monto</span><input name="amount" id="editMovementAmount" inputmode="decimal"></label>
-      <label class="field"><span>Descripción</span><input name="description" id="editMovementDescription"></label>
-      <label class="field"><span>Método</span><input name="payment_method" id="editMovementMethod"></label>
+      <label class="field"><span>Descripcion</span><input name="description" id="editMovementDescription"></label>
+      <label class="field"><span>Metodo</span><input name="payment_method" id="editMovementMethod"></label>
       <label class="field"><span>Nota</span><input name="notes" id="editMovementNotes"></label>
       <button class="btn primary full" type="submit">Actualizar</button>
     </form>
@@ -221,6 +221,3 @@
   </script>
 </body>
 </html>
-
-
-

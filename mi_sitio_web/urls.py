@@ -10,6 +10,7 @@ from calculadora.views import (
 # Importa UNA SOLA VEZ las vistas
 from calculadora import views
 from calculadora import views_dibu
+from calculadora import views_pymes
 
 from django.conf import settings
 from calculadora.views import dev_login
@@ -97,11 +98,15 @@ urlpatterns = [
     path("distribuidora/", views.distribuidora_portal, name="distribuidora_portal"),
     path("distribuidora/asistente-247/", views.distribuidora_asistente_247, name="distribuidora_asistente_247"),
     path("demo-erp/", views.demo_erp, name="demo_erp"),
-    path("pymes/", views.pymes_naif, name="pymes_naif"),
-    path("pymes/billetera/", views.naif_wallet, name="naif_wallet"),
-    path("pymes/exportar/", views.pymes_naif_export, name="pymes_naif_export"),
-    path("distribuidora-rodriguez/", views.distribuidora_rodriguez, name="distribuidora_rodriguez"),
-    path("distribuidora-rodriguez/billetera/", views.rodriguez_wallet, name="rodriguez_wallet"),
+    # ERP PyMEs (un solo codigo para todos los negocios; se conservan las URLs historicas)
+    path("pymes/", views_pymes.pyme_erp, {"slug": "naif"}, name="pymes_naif"),
+    path("pymes/billetera/", views_pymes.pyme_wallet, {"slug": "naif"}, name="naif_wallet"),
+    path("pymes/exportar/", views_pymes.pyme_export, {"slug": "naif"}, name="pymes_naif_export"),
+    path("distribuidora-rodriguez/", views_pymes.pyme_erp, {"slug": "rodriguez"}, name="distribuidora_rodriguez"),
+    path("distribuidora-rodriguez/billetera/", views_pymes.pyme_wallet, {"slug": "rodriguez"}, name="rodriguez_wallet"),
+    path("erp/<slug:slug>/", views_pymes.pyme_erp, name="pyme_erp"),
+    path("erp/<slug:slug>/billetera/", views_pymes.pyme_wallet, name="pyme_wallet"),
+    path("erp/<slug:slug>/exportar/", views_pymes.pyme_export, name="pyme_export"),
 
     # ERP El Flete de Dibu (logistica, mudanzas y fletes)
     path("flete-dibu/", views_dibu.flete_dibu, name="flete_dibu"),

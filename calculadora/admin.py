@@ -21,18 +21,17 @@ from .models import (
     CompanyValuationReview,
     Portfolio,
     Transaction,
-    NaifSale,
-    NaifCost,
-    NaifCostCategory,
-    NaifCostItem,
-    NaifProduct,
-    NaifClient,
-    RodriguezSale,
-    RodriguezCost,
-    RodriguezCostCategory,
-    RodriguezCostItem,
-    RodriguezProduct,
-    RodriguezClient,
+    PymeBusiness,
+    PymeSale,
+    PymeCost,
+    PymeCostCategory,
+    PymeCostItem,
+    PymeProduct,
+    PymeClient,
+    PymePayment,
+    PymeSupply,
+    PymeStockMovement,
+    PymeAuditLog,
     PersonalWalletSettings,
     PersonalExpenseCategory,
     PersonalWalletMovement,
@@ -202,113 +201,144 @@ class MercadoPagoPaymentAdmin(admin.ModelAdmin):
     readonly_fields = ("payment_id", "status", "external_reference", "raw", "user", "plan_id", "created_at")
 
 
-@admin.register(NaifSale)
-class NaifSaleAdmin(admin.ModelAdmin):
-    list_display = ("date", "client", "product_code", "product_name", "quantity", "unit_price", "total", "paid", "source_file")
-    list_filter = ("date", "paid", "product_code", "source_file")
-    search_fields = ("client", "product_name", "product_code", "notes", "import_key")
-    readonly_fields = ("created_at", "import_key")
+class SoftDeleteAdminMixin:
+    """Muestra tambien lo que esta en la papelera y permite restaurarlo."""
+
+    actions = ["restore_selected"]
+
+    def get_queryset(self, request):
+        return self.model.all_objects.all()
+
+    @admin.action(description="Restaurar seleccionados (sacar de la papelera)")
+    def restore_selected(self, request, queryset):
+        restored = queryset.filter(deleted_at__isnull=False).update(deleted_at=None, deleted_by=None)
+        self.message_user(request, f"{restored} registros restaurados.")
 
 
-@admin.register(NaifCost)
-class NaifCostAdmin(admin.ModelAdmin):
-    list_display = ("date", "category", "item", "supplier", "amount", "paid", "source_file")
-    list_filter = ("date", "category", "paid", "source_file")
+@admin.register(PymeBusiness)
+class PymeBusinessAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "unit_plural", "active", "member_list")
+    list_filter = ("active",)
+    search_fields = ("name", "slug")
+    filter_horizontal = ("members",)
+    readonly_fields = ("created_at",)
+    fieldsets = (
+        (None, {"fields": ("name", "slug", "tagline", "active", "members")}),
+        ("Unidad de venta", {"fields": ("unit_singular", "unit_plural", "unit_short")}),
+        ("Marca", {"fields": ("logo", "color_primary", "color_primary_dark", "color_accent", "color_accent_soft")}),
+        ("Aviso al entrar", {"fields": ("notice_text", "notice_link")}),
+        (None, {"fields": ("created_at",)}),
+    )
+
+    @admin.display(description="Miembros")
+    def member_list(self, obj):
+        return ", ".join(obj.members.values_list("username", flat=True)) or "-"
+
+
+@admin.register(PymeSale)
+class PymeSaleAdmin(SoftDeleteAdminMixin, admin.ModelAdmin):
+    list_display = ("date", "business", "client", "product", "quantity", "unit_price", "total", "paid", "deleted_at")
+    list_filter = ("business", "paid", ("deleted_at", admin.EmptyFieldListFilter), "date")
+    search_fields = ("client__name", "product__name", "notes", "import_key")
+    autocomplete_fields = ("client", "product")
+    readonly_fields = ("created_at", "updated_at", "import_key", "total")
+    list_select_related = ("business", "client", "product")
+
+
+@admin.register(PymeCost)
+class PymeCostAdmin(SoftDeleteAdminMixin, admin.ModelAdmin):
+    list_display = ("date", "business", "category", "item", "supplier", "amount", "paid", "deleted_at")
+    list_filter = ("business", "category", "paid", ("deleted_at", admin.EmptyFieldListFilter), "date")
     search_fields = ("item", "supplier", "notes", "import_key")
-    readonly_fields = ("created_at", "import_key")
+    readonly_fields = ("created_at", "updated_at", "import_key")
+    list_select_related = ("business", "category")
 
 
-@admin.register(NaifProduct)
-class NaifProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "suggested_price", "active", "created_at")
-    list_filter = ("active",)
+@admin.register(PymePayment)
+class PymePaymentAdmin(SoftDeleteAdminMixin, admin.ModelAdmin):
+    list_display = ("date", "business", "client", "amount", "method", "deleted_at")
+    list_filter = ("business", "method", "date")
+    search_fields = ("client__name", "notes")
+    autocomplete_fields = ("client",)
+    readonly_fields = ("created_at",)
+
+
+@admin.register(PymeProduct)
+class PymeProductAdmin(admin.ModelAdmin):
+    list_display = ("name", "business", "code", "suggested_price", "counts_as_unit", "active")
+    list_filter = ("business", "active", "counts_as_unit")
     search_fields = ("name", "code")
     readonly_fields = ("created_at",)
 
 
-@admin.register(NaifClient)
-class NaifClientAdmin(admin.ModelAdmin):
-    list_display = ("name", "current_price", "active", "created_at")
-    list_filter = ("active",)
+@admin.register(PymeClient)
+class PymeClientAdmin(admin.ModelAdmin):
+    list_display = ("name", "business", "current_price", "active")
+    list_filter = ("business", "active")
     search_fields = ("name",)
     readonly_fields = ("created_at",)
 
 
-@admin.register(NaifCostCategory)
-class NaifCostCategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "active", "show_in_metrics", "created_at")
-    list_filter = ("active", "show_in_metrics")
+@admin.register(PymeCostCategory)
+class PymeCostCategoryAdmin(admin.ModelAdmin):
+    list_display = ("name", "business", "cost_type", "active", "show_in_metrics")
+    list_editable = ("cost_type",)
+    list_filter = ("business", "cost_type", "active", "show_in_metrics")
     search_fields = ("name",)
     readonly_fields = ("created_at",)
 
 
-@admin.register(NaifCostItem)
-class NaifCostItemAdmin(admin.ModelAdmin):
-    list_display = ("name", "category", "active", "created_at")
-    list_filter = ("active", "category")
+@admin.register(PymeCostItem)
+class PymeCostItemAdmin(admin.ModelAdmin):
+    list_display = ("name", "category", "active")
+    list_filter = ("category__business", "active", "category")
     search_fields = ("name", "category__name")
     readonly_fields = ("created_at",)
 
 
-@admin.register(RodriguezSale)
-class RodriguezSaleAdmin(admin.ModelAdmin):
-    list_display = ("date", "client", "product_code", "product_name", "quantity", "unit_price", "total", "paid")
-    list_filter = ("date", "paid", "product_code")
-    search_fields = ("client", "product_name", "product_code", "notes")
-    readonly_fields = ("created_at",)
-
-
-@admin.register(RodriguezCost)
-class RodriguezCostAdmin(admin.ModelAdmin):
-    list_display = ("date", "category", "item", "supplier", "amount", "paid")
-    list_filter = ("date", "category", "paid")
-    search_fields = ("item", "supplier", "notes")
-    readonly_fields = ("created_at",)
-
-
-@admin.register(RodriguezProduct)
-class RodriguezProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "suggested_price", "active", "created_at")
-    list_filter = ("active",)
-    search_fields = ("name", "code")
-    readonly_fields = ("created_at",)
-
-
-@admin.register(RodriguezClient)
-class RodriguezClientAdmin(admin.ModelAdmin):
-    list_display = ("name", "current_price", "active", "created_at")
-    list_filter = ("active",)
+@admin.register(PymeSupply)
+class PymeSupplyAdmin(admin.ModelAdmin):
+    list_display = ("name", "business", "unit", "min_stock", "active")
+    list_filter = ("business", "active", "unit")
     search_fields = ("name",)
     readonly_fields = ("created_at",)
 
 
-@admin.register(RodriguezCostCategory)
-class RodriguezCostCategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "active", "show_in_metrics", "created_at")
-    list_filter = ("active", "show_in_metrics")
-    search_fields = ("name",)
+@admin.register(PymeStockMovement)
+class PymeStockMovementAdmin(SoftDeleteAdminMixin, admin.ModelAdmin):
+    list_display = ("date", "business", "supply", "kind", "quantity", "cost", "deleted_at")
+    list_filter = ("business", "kind", "date")
+    search_fields = ("supply__name", "notes")
     readonly_fields = ("created_at",)
 
 
-@admin.register(RodriguezCostItem)
-class RodriguezCostItemAdmin(admin.ModelAdmin):
-    list_display = ("name", "category", "active", "created_at")
-    list_filter = ("active", "category")
-    search_fields = ("name", "category__name")
-    readonly_fields = ("created_at",)
+@admin.register(PymeAuditLog)
+class PymeAuditLogAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "business", "user", "action", "model_name", "object_id", "summary")
+    list_filter = ("business", "action", "model_name")
+    search_fields = ("summary",)
+
+    def get_readonly_fields(self, request, obj=None):
+        return [field.name for field in self.model._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(PersonalWalletSettings)
 class PersonalWalletSettingsAdmin(admin.ModelAdmin):
-    list_display = ("id", "display_currency", "investment_suggestion_percent", "updated_at")
+    list_display = ("id", "business", "display_currency", "investment_suggestion_percent", "updated_at")
     list_editable = ("display_currency", "investment_suggestion_percent")
 
 
 @admin.register(PersonalExpenseCategory)
 class PersonalExpenseCategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "active", "color", "created_at")
+    list_display = ("name", "business", "active", "color", "created_at")
     list_editable = ("active", "color")
-    list_filter = ("active",)
+    list_filter = ("business", "active")
     search_fields = ("name",)
     readonly_fields = ("created_at",)
 
@@ -316,7 +346,7 @@ class PersonalExpenseCategoryAdmin(admin.ModelAdmin):
 @admin.register(PersonalWalletMovement)
 class PersonalWalletMovementAdmin(admin.ModelAdmin):
     list_display = ("date", "kind", "category", "description", "amount", "payment_method", "source")
-    list_filter = ("date", "kind", "category", "source")
+    list_filter = ("business", "date", "kind", "category", "source")
     search_fields = ("description", "payment_method", "notes")
     readonly_fields = ("created_at",)
 

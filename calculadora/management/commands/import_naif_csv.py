@@ -6,8 +6,9 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import DecimalField, ExpressionWrapper, F, Q
+from django.utils import timezone
 
-from calculadora.models import NaifCost, NaifSale
+from calculadora.models import PymeBusiness, PymeClient, PymeCost, PymeCostCategory, PymeProduct, PymeSale
 
 
 PRODUCT_NAMES = {
@@ -45,6 +46,11 @@ class Command(BaseCommand):
         if not costos_path.exists():
             raise CommandError(f"No existe el archivo de costos: {costos_path}")
 
+        self.business = PymeBusiness.objects.get(slug="naif")
+        self._clients = {c.name.lower(): c for c in self.business.clients.all()}
+        self._products = {p.code: p for p in self.business.products.all()}
+        self._categories = {c.name: c for c in self.business.cost_categories.all()}
+
         subtotal_deleted = self.clean_cost_subtotals(dry_run)
         sale_totals_fixed = self.fix_sale_totals(dry_run)
         product_names_fixed = self.fix_product_names(dry_run)
@@ -60,16 +66,16 @@ class Command(BaseCommand):
         ))
 
     def clean_cost_subtotals(self, dry_run):
-        subtotal_qs = NaifCost.objects.exclude(import_key__isnull=True).filter(
-            Q(category__iexact="TOTAL") | Q(item__iexact="TOTAL")
+        subtotal_qs = PymeCost.objects.filter(business=self.business).exclude(import_key__isnull=True).filter(
+            Q(category__name__iexact="TOTAL") | Q(item__iexact="TOTAL")
         )
         count = subtotal_qs.count()
         if not dry_run and count:
-            subtotal_qs.delete()
+            subtotal_qs.update(deleted_at=timezone.now())  # a la papelera, no se borra
         return count
 
     def fix_sale_totals(self, dry_run):
-        broken_qs = NaifSale.objects.filter(total=0, quantity__gt=0, unit_price__gt=0)
+        broken_qs = PymeSale.objects.filter(business=self.business, total=0, quantity__gt=0, unit_price__gt=0)
         count = broken_qs.count()
         if not dry_run and count:
             broken_qs.update(
@@ -83,12 +89,32 @@ class Command(BaseCommand):
     def fix_product_names(self, dry_run):
         fixed = 0
         for code, name in PRODUCT_NAMES.items():
-            product_qs = NaifSale.objects.filter(product_code=code).exclude(product_name=name)
+            product_qs = PymeProduct.objects.filter(business=self.business, code=code).exclude(name=name)
             count = product_qs.count()
             fixed += count
             if not dry_run and count:
-                product_qs.update(product_name=name)
+                product_qs.update(name=name)
         return fixed
+
+    def client_for(self, name):
+        key = " ".join(name.split()).lower()
+        if key not in self._clients:
+            self._clients[key] = PymeClient.objects.create(business=self.business, name=" ".join(name.split()))
+        return self._clients[key]
+
+    def product_for(self, code):
+        if code not in self._products:
+            self._products[code] = PymeProduct.objects.create(
+                business=self.business, code=code[:24], name=PRODUCT_NAMES.get(code, code),
+                counts_as_unit=PRODUCT_NAMES.get(code) != "envio",
+            )
+        return self._products[code]
+
+    def category_for(self, name):
+        name = name or "SIN RUBRO"
+        if name not in self._categories:
+            self._categories[name] = PymeCostCategory.objects.create(business=self.business, name=name)
+        return self._categories[name]
 
     def import_sales(self, path, dry_run, batch_size):
         sale_rows = []
@@ -124,20 +150,20 @@ class Command(BaseCommand):
                     "total": quantity * unit_price,
                 })
         existing = set(
-            NaifSale.objects.filter(import_key__in=[row["import_key"] for row in sale_rows])
+            PymeSale.all_objects.filter(import_key__in=[row["import_key"] for row in sale_rows])
             .values_list("import_key", flat=True)
         )
         new_rows = [row for row in sale_rows if row["import_key"] not in existing]
         if not dry_run and new_rows:
-            NaifSale.objects.bulk_create(
+            PymeSale.objects.bulk_create(
                 [
-                    NaifSale(
+                    PymeSale(
+                        business=self.business,
                         import_key=row["import_key"],
                         source_file=row["source_file"],
                         date=row["date"],
-                        client=row["client"],
-                        product_code=row["product_code"],
-                        product_name=row["product_name"],
+                        client=self.client_for(row["client"]),
+                        product=self.product_for(row["product_code"]),
                         quantity=row["quantity"],
                         unit_price=row["unit_price"],
                         total=row["total"],
@@ -169,7 +195,7 @@ class Command(BaseCommand):
             item = clean_text(row[1]) or category
             if not item:
                 continue
-            if category.upper() == "TOTAL" or item.upper() == "TOTAL":
+            if category.upper().startswith("TOTAL") or item.upper().startswith("TOTAL"):
                 continue
             for offset, amount_raw in enumerate(row[2:]):
                 if offset >= len(dates):
@@ -188,18 +214,19 @@ class Command(BaseCommand):
                     "amount": amount,
                 })
         existing = set(
-            NaifCost.objects.filter(import_key__in=[row["import_key"] for row in cost_rows])
+            PymeCost.all_objects.filter(import_key__in=[row["import_key"] for row in cost_rows])
             .values_list("import_key", flat=True)
         )
         new_rows = [row for row in cost_rows if row["import_key"] not in existing]
         if not dry_run and new_rows:
-            NaifCost.objects.bulk_create(
+            PymeCost.objects.bulk_create(
                 [
-                    NaifCost(
+                    PymeCost(
+                        business=self.business,
                         import_key=row["import_key"],
                         source_file=row["source_file"],
                         date=row["date"],
-                        category=row["category"],
+                        category=self.category_for(row["category"]),
                         item=row["item"],
                         amount=row["amount"],
                         paid=True,
