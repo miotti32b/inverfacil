@@ -11,21 +11,15 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
-from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import pymes_services as svc
 from .models import (
-    BlueDollarRate,
-    PersonalBudget,
-    PersonalExpenseCategory,
-    PersonalWalletMovement,
-    PersonalWalletSettings,
     PymeAuditLog,
     PymeBusiness,
     PymeClient,
@@ -417,6 +411,9 @@ ACTIONS = {
 
 
 def _redirect_back(urls, request, params):
+    return_url = request.POST.get("return_url")
+    if return_url and return_url.startswith("/") and url_has_allowed_host_and_scheme(return_url, allowed_hosts={request.get_host()}):
+        return redirect(return_url)
     query = {}
     fecha = params.get("fecha") or request.POST.get("return_fecha")
     if fecha:
@@ -558,232 +555,3 @@ def pyme_export(request, slug):
     for cost in business.costs.select_related("category").order_by("-date", "-created_at"):
         writer.writerow(["costo", cost.date, cost.supplier, cost.category.name, cost.item, "", "", cost.amount, "si" if cost.paid else "no", cost.notes])
     return response
-
-
-# ============================================================
-# Billetera personal (una por negocio)
-# ============================================================
-
-WALLET_DEFAULT_CATEGORIES = [
-    ("Alimentacion", "#22a06b"), ("Vivienda", "#f04438"), ("Transporte", "#0e7490"), ("Salud", "#c026d3"),
-    ("Educacion", "#7c3aed"), ("Familia", "#ea580c"), ("Viajes", "#0284c7"), ("Entretenimiento", "#db2777"),
-    ("Indumentaria", "#475569"), ("Tecnologia", "#4f46e5"), ("Servicios", "#ca8a04"), ("Impuestos", "#b91c1c"),
-    ("Inversiones", "#087443"), ("Ahorro", "#15803d"), ("Otros", "#776b5e"),
-]
-
-
-def _wallet_setup(business):
-    settings_obj, _ = PersonalWalletSettings.objects.get_or_create(business=business)
-    if not business.wallet_categories.exists():
-        PersonalExpenseCategory.objects.bulk_create([
-            PersonalExpenseCategory(business=business, name=name, color=color) for name, color in WALLET_DEFAULT_CATEGORIES
-        ])
-    return settings_obj
-
-
-def _wallet_period(request, today):
-    try:
-        year = int(request.GET.get("anio") or today.year)
-    except (TypeError, ValueError):
-        year = today.year
-    try:
-        month = min(max(int(request.GET.get("mes") or today.month), 1), 12)
-    except (TypeError, ValueError):
-        month = today.month
-    period_range = request.GET.get("rango") or "month"
-    if period_range == "7d":
-        return year, month, period_range, today - timedelta(days=6), today
-    if period_range == "30d":
-        return year, month, period_range, today - timedelta(days=29), today
-    if period_range == "ytd":
-        return today.year, month, period_range, today.replace(month=1, day=1), today
-    start = today.replace(year=year, month=month, day=1)
-    end = svc.add_months(start, 1) - timedelta(days=1)
-    return year, month, "month", start, end
-
-
-def pyme_wallet(request, slug):
-    business = get_object_or_404(PymeBusiness, slug=slug)
-    urls = _urls(business)
-    if not business.user_can_access(request.user):
-        return redirect(urls["erp"])
-
-    today = timezone.localdate()
-    wallet_settings = _wallet_setup(business)
-    year, month, period_range, period_start, period_end = _wallet_period(request, today)
-
-    def back(tab="panel"):
-        return redirect(f"{urls['wallet']}?tab={tab}&anio={year}&mes={month}&rango={period_range}")
-
-    if request.method == "POST":
-        action = request.POST.get("action")
-        post = request.POST
-        try:
-            if action == "currency":
-                if post.get("display_currency") in {"ARS", "USD"}:
-                    wallet_settings.display_currency = post["display_currency"]
-                    wallet_settings.save(update_fields=["display_currency", "updated_at"])
-                return back(post.get("return_tab") or "panel")
-            if action == "category":
-                name = svc.normalize_name(post.get("category_name"))[:80]
-                if name:
-                    PersonalExpenseCategory.objects.get_or_create(
-                        business=business, name=name, defaults={"color": post.get("color", "").strip() or "#776b5e"},
-                    )
-                    messages.success(request, "Categoria agregada.")
-                return back("config")
-            if action == "category_toggle":
-                category = get_object_or_404(PersonalExpenseCategory, pk=post.get("category_id"), business=business)
-                category.active = not category.active
-                category.save(update_fields=["active"])
-                return back("config")
-            if action in {"expense", "income", "movement_update"}:
-                category_id = post.get("category_id")
-                category = get_object_or_404(PersonalExpenseCategory, pk=category_id, business=business) if category_id else None
-                values = {
-                    "date": svc.parse_day(post.get("date"), today=today),
-                    "category": category,
-                    "description": svc.normalize_name(post.get("description"))[:180],
-                    "amount": svc.parse_money(post.get("amount"), label="Monto", allow_zero=False),
-                    "payment_method": svc.normalize_name(post.get("payment_method"))[:80],
-                    "notes": svc.normalize_name(post.get("notes"))[:240],
-                }
-                if action == "movement_update":
-                    movement = get_object_or_404(PersonalWalletMovement, pk=post.get("movement_id"), business=business)
-                    if post.get("kind") in {"expense", "income"}:
-                        movement.kind = post["kind"]
-                    for key, value in values.items():
-                        setattr(movement, key, value)
-                    movement.save()
-                    messages.success(request, "Movimiento actualizado.")
-                    return back("historial")
-                PersonalWalletMovement.objects.create(
-                    business=business, created_by=request.user,
-                    kind=PersonalWalletMovement.EXPENSE if action == "expense" else PersonalWalletMovement.INCOME,
-                    **values,
-                )
-                messages.success(request, "Movimiento guardado.")
-                return back("panel")
-            if action == "movement_delete":
-                get_object_or_404(PersonalWalletMovement, pk=post.get("movement_id"), business=business).delete()
-                messages.success(request, "Movimiento eliminado.")
-                return back("historial")
-            if action == "budget":
-                category = get_object_or_404(PersonalExpenseCategory, pk=post.get("category_id"), business=business)
-                PersonalBudget.objects.update_or_create(
-                    category=category, year=year, month=month,
-                    defaults={"amount": svc.parse_money(post.get("amount"), label="Presupuesto")},
-                )
-                return back("config")
-        except svc.FieldError as error:
-            messages.error(request, str(error))
-            return back(post.get("return_tab") or "panel")
-        return back()
-
-    currency = wallet_settings.display_currency
-    rates = list(BlueDollarRate.objects.filter(sell__gt=0, date__lte=period_end).order_by("date").values_list("date", "sell")) if currency == "USD" else []
-    money = svc.Money(currency, rates)
-
-    def show(value, day=None):
-        return money(value or ZERO, day or period_end)
-
-    categories = list(business.wallet_categories.all())
-    active_categories = [category for category in categories if category.active]
-    movements_qs = business.wallet_movements.filter(date__gte=period_start, date__lte=period_end)
-    expenses_qs = movements_qs.filter(kind=PersonalWalletMovement.EXPENSE)
-
-    business_profit = ZERO
-    for row in business.sales.filter(date__gte=period_start, date__lte=period_end).values("date").annotate(total=Sum("total")):
-        business_profit += money(row["total"], row["date"])
-    for row in business.costs.filter(date__gte=period_start, date__lte=period_end).values("date").annotate(total=Sum("amount")):
-        business_profit -= money(row["total"], row["date"])
-
-    expenses_total = ZERO
-    incomes_total = ZERO
-    daily_map = {}
-    for movement in movements_qs:
-        value = money(movement.amount, movement.date)
-        row = daily_map.setdefault(movement.date, {"expenses": ZERO, "incomes": ZERO})
-        if movement.kind == PersonalWalletMovement.EXPENSE:
-            expenses_total += value
-            row["expenses"] += value
-        else:
-            incomes_total += value
-            row["incomes"] += value
-    available_total = incomes_total + business_profit
-    balance = available_total - expenses_total
-    investment_suggestion = max(available_total, ZERO) * wallet_settings.investment_suggestion_percent / Decimal("100")
-
-    category_totals = list(expenses_qs.values("category__name", "category__color").annotate(total=Sum("amount")).order_by("-total"))
-    max_category = max([row["total"] for row in category_totals] + [Decimal("1")])
-    expense_bars = [{
-        "name": row["category__name"] or "Sin categoria",
-        "color": row["category__color"] or "#f31313",
-        "total": show(row["total"]),
-        "percent": int(row["total"] / max_category * 100),
-    } for row in category_totals]
-
-    daily_rows = [{
-        "label": day.strftime("%d/%m"),
-        "expenses": values["expenses"], "incomes": values["incomes"],
-        "net": values["incomes"] - values["expenses"],
-    } for day, values in sorted(daily_map.items())]
-
-    history_date = svc.safe_day(request.GET.get("hist_fecha"), default=None)
-    history_qs = business.wallet_movements.select_related("category")
-    if history_date:
-        history_qs = history_qs.filter(date=history_date)
-    history_page = Paginator(history_qs, 10).get_page(request.GET.get("page") or 1)
-    movement_rows = list(history_page.object_list)
-    for movement in movement_rows:
-        movement.display_amount = money(movement.amount, movement.date)
-
-    budget_map = {b.category_id: b for b in PersonalBudget.objects.filter(category__business=business, year=year, month=month)}
-    spent_map = {row["category_id"]: row["total"] or ZERO for row in expenses_qs.values("category_id").annotate(total=Sum("amount"))}
-    budget_rows = []
-    for category in active_categories:
-        amount = budget_map[category.id].amount if category.id in budget_map else ZERO
-        spent = spent_map.get(category.id, ZERO)
-        budget_rows.append({
-            "category": category, "amount": show(amount), "spent": show(spent),
-            "percent": min(int(spent / amount * 100) if amount else 0, 140),
-        })
-
-    years = sorted(
-        {d.year for d in business.wallet_movements.dates("date", "year")} | {d.year for d in business.sales.dates("date", "year")} | {today.year},
-        reverse=True,
-    )
-    return render(request, "calculadora/pymes_wallet.html", {
-        "business": business,
-        "urls": urls,
-        "today": today,
-        "settings": wallet_settings,
-        "currency": money.currency,
-        "currency_symbol": money.symbol,
-        "currency_warning": money.missing_rates,
-        "selected_year": year,
-        "selected_month": month,
-        "period_range": period_range,
-        "period_start": period_start,
-        "period_end": period_end,
-        "history_date": history_date,
-        "history_page": history_page,
-        "history_query_base": (
-            f"tab=historial&anio={year}&mes={month}&rango={period_range}"
-            + (f"&hist_fecha={history_date.isoformat()}" if history_date else "")
-        ),
-        "years": years,
-        "months": svc.MONTHS,
-        "categories": categories,
-        "active_categories": active_categories,
-        "movements": movement_rows,
-        "expenses_total": expenses_total,
-        "incomes_total": incomes_total,
-        "business_profit": business_profit,
-        "available_total": available_total,
-        "balance": balance,
-        "investment_suggestion": investment_suggestion,
-        "expense_bars": expense_bars,
-        "daily_rows": daily_rows[-18:],
-        "budget_rows": budget_rows,
-    })

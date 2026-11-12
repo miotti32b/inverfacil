@@ -1641,12 +1641,14 @@ class PymeAuditLog(models.Model):
 
 class PersonalWalletSettings(models.Model):
     business = models.OneToOneField(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_settings")
-    display_currency = models.CharField(
-        max_length=3,
-        choices=[("ARS", "Pesos"), ("USD", "USD blue")],
-        default="ARS",
+    withdrawals_since = models.DateField(
+        null=True, blank=True,
+        help_text="Desde que fecha se cuenta la ganancia del negocio para sugerir retiros.",
     )
-    investment_suggestion_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("5.00"))
+    cushion_months = models.DecimalField(
+        max_digits=4, decimal_places=1, default=Decimal("1.0"),
+        help_text="Meses de costos del negocio que tienen que quedar como colchon antes de retirar.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -1654,20 +1656,65 @@ class PersonalWalletSettings(models.Model):
         verbose_name_plural = "PyME billetera configuracion"
 
     def __str__(self):
-        return f"Billetera en {self.display_currency}"
+        return f"Billetera {self.business}"
+
+
+class PersonalAccount(models.Model):
+    CASH = "cash"
+    BANK = "bank"
+    USD = "usd"
+    CARD = "card"
+    KIND_CHOICES = [
+        (CASH, "Efectivo"),
+        (BANK, "Banco / billetera virtual"),
+        (USD, "Dolares"),
+        (CARD, "Tarjeta de credito"),
+    ]
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_accounts")
+    name = models.CharField(max_length=60)
+    kind = models.CharField(max_length=5, choices=KIND_CHOICES, default=CASH)
+    opening_balance = models.DecimalField(
+        max_digits=14, decimal_places=2, default=0,
+        help_text="Se ajusta solo con 'Corregir saldo'. En la moneda de la cuenta.",
+    )
+    closing_day = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Tarjeta: dia de cierre.")
+    due_day = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Tarjeta: dia de vencimiento.")
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["kind", "name"]
+        verbose_name = "PyME cuenta personal"
+        verbose_name_plural = "PyME cuentas personales"
+        constraints = [
+            models.UniqueConstraint(Lower("name"), "business", name="personalaccount_business_name_ci_uniq"),
+        ]
+
+    @property
+    def currency(self):
+        return "USD" if self.kind == self.USD else "ARS"
+
+    def __str__(self):
+        return self.name
 
 
 class PersonalExpenseCategory(models.Model):
+    EXPENSE = "expense"
+    INCOME = "income"
+    KIND_CHOICES = [(EXPENSE, "Gasto"), (INCOME, "Ingreso")]
+
     business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_categories")
     name = models.CharField(max_length=80)
+    kind = models.CharField(max_length=8, choices=KIND_CHOICES, default=EXPENSE)
     active = models.BooleanField(default=True)
     color = models.CharField(max_length=20, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
-        verbose_name = "PyME categoria gasto personal"
-        verbose_name_plural = "PyME categorias gasto personal"
+        verbose_name = "PyME categoria billetera"
+        verbose_name_plural = "PyME categorias billetera"
         constraints = [
             models.UniqueConstraint(fields=["business", "name"], name="personalexpensecategory_business_name_uniq"),
         ]
@@ -1676,7 +1723,51 @@ class PersonalExpenseCategory(models.Model):
         return self.name
 
 
-class PersonalWalletMovement(models.Model):
+class PersonalInstallmentPlan(models.Model):
+    """Compra en cuotas: genera un movimiento por cuota en los meses que corresponden."""
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_installment_plans")
+    description = models.CharField(max_length=180)
+    category = models.ForeignKey(PersonalExpenseCategory, null=True, blank=True, on_delete=models.SET_NULL)
+    account = models.ForeignKey(PersonalAccount, on_delete=models.PROTECT, related_name="installment_plans")
+    total_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    installments = models.PositiveSmallIntegerField()
+    first_date = models.DateField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-first_date", "-created_at"]
+        verbose_name = "PyME compra en cuotas"
+        verbose_name_plural = "PyME compras en cuotas"
+
+    def __str__(self):
+        return f"{self.description} ({self.installments} cuotas)"
+
+
+class PersonalRecurring(models.Model):
+    """Gasto o ingreso fijo que se repite todos los meses (alquiler, luz, colegio...)."""
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_recurring")
+    kind = models.CharField(max_length=12, choices=[("expense", "Gasto"), ("income", "Ingreso")], default="expense")
+    description = models.CharField(max_length=180)
+    category = models.ForeignKey(PersonalExpenseCategory, null=True, blank=True, on_delete=models.SET_NULL)
+    account = models.ForeignKey(PersonalAccount, null=True, blank=True, on_delete=models.SET_NULL)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    day_of_month = models.PositiveSmallIntegerField(default=1)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["day_of_month", "description"]
+        verbose_name = "PyME gasto fijo"
+        verbose_name_plural = "PyME gastos fijos"
+
+    def __str__(self):
+        return f"{self.description} (dia {self.day_of_month})"
+
+
+class PersonalWalletMovement(SoftDeleteModel):
     EXPENSE = "expense"
     INCOME = "income"
     KIND_CHOICES = [
@@ -1684,9 +1775,11 @@ class PersonalWalletMovement(models.Model):
         (INCOME, "Ingreso"),
     ]
     SOURCE_MANUAL = "manual"
+    SOURCE_WITHDRAWAL = "withdrawal"
     SOURCE_CHOICES = [
         (SOURCE_MANUAL, "Manual"),
         ("naif_profit", "Ganancia NAIF"),
+        (SOURCE_WITHDRAWAL, "Retiro del negocio"),
     ]
 
     business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_movements")
@@ -1694,20 +1787,101 @@ class PersonalWalletMovement(models.Model):
     date = models.DateField(default=timezone.localdate)
     kind = models.CharField(max_length=12, choices=KIND_CHOICES, default=EXPENSE)
     category = models.ForeignKey(PersonalExpenseCategory, null=True, blank=True, on_delete=models.SET_NULL)
+    account = models.ForeignKey(PersonalAccount, null=True, blank=True, on_delete=models.PROTECT, related_name="movements")
     description = models.CharField(max_length=180, blank=True, default="")
+    # En la moneda de la cuenta (pesos, o dolares si la cuenta es en dolares).
     amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     payment_method = models.CharField(max_length=80, blank=True, default="")
     notes = models.CharField(max_length=240, blank=True, default="")
     source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default=SOURCE_MANUAL)
+    installment_plan = models.ForeignKey(
+        PersonalInstallmentPlan, null=True, blank=True, on_delete=models.CASCADE, related_name="movements"
+    )
+    installment_number = models.PositiveSmallIntegerField(null=True, blank=True)
+    recurring = models.ForeignKey(PersonalRecurring, null=True, blank=True, on_delete=models.SET_NULL, related_name="movements")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-date", "-created_at"]
         verbose_name = "PyME movimiento billetera"
         verbose_name_plural = "PyME movimientos billetera"
+        indexes = [models.Index(fields=["business", "date"], name="walletmov_business_date_idx")]
+
+    @property
+    def currency(self):
+        return self.account.currency if self.account_id else "ARS"
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.date} - ${self.amount}"
+
+
+class PersonalTransfer(SoftDeleteModel):
+    """Movimiento entre cuentas propias: pagar la tarjeta, comprar dolares, sacar del cajero."""
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_transfers")
+    date = models.DateField(default=timezone.localdate)
+    from_account = models.ForeignKey(PersonalAccount, on_delete=models.PROTECT, related_name="transfers_out")
+    to_account = models.ForeignKey(PersonalAccount, on_delete=models.PROTECT, related_name="transfers_in")
+    amount_from = models.DecimalField(max_digits=14, decimal_places=2)
+    amount_to = models.DecimalField(max_digits=14, decimal_places=2)
+    notes = models.CharField(max_length=240, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "PyME transferencia entre cuentas"
+        verbose_name_plural = "PyME transferencias entre cuentas"
+
+    @property
+    def rate(self):
+        """Cotizacion implicita cuando se cambian pesos por dolares."""
+        if self.from_account.currency != self.to_account.currency and self.amount_to and self.amount_from:
+            pesos, dollars = (
+                (self.amount_from, self.amount_to) if self.to_account.currency == "USD" else (self.amount_to, self.amount_from)
+            )
+            return pesos / dollars
+        return None
+
+    def __str__(self):
+        return f"{self.date} {self.from_account} -> {self.to_account}"
+
+
+class PersonalGoal(models.Model):
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_goals")
+    name = models.CharField(max_length=80)
+    target_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    currency = models.CharField(max_length=3, choices=[("ARS", "Pesos"), ("USD", "Dolares")], default="ARS")
+    deadline = models.DateField(null=True, blank=True)
+    achieved_at = models.DateTimeField(null=True, blank=True)
+    archived = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["archived", "deadline", "name"]
+        verbose_name = "PyME meta de ahorro"
+        verbose_name_plural = "PyME metas de ahorro"
+
+    def __str__(self):
+        return self.name
+
+
+class PersonalGoalContribution(models.Model):
+    """Plata apartada para una meta (positivo) o usada de la meta (negativo). En la moneda de la meta."""
+
+    goal = models.ForeignKey(PersonalGoal, on_delete=models.CASCADE, related_name="contributions")
+    date = models.DateField(default=timezone.localdate)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    notes = models.CharField(max_length=180, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "PyME aporte a meta"
+        verbose_name_plural = "PyME aportes a metas"
+
+    def __str__(self):
+        return f"{self.goal} {self.amount}"
 
 
 class PersonalBudget(models.Model):

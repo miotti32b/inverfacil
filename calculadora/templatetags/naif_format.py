@@ -55,3 +55,9 @@ def get_item(mapping, key):
         return mapping.get(key)
     except AttributeError:
         return None
+
+
+@register.filter
+def get_month(months, number):
+    """Nombre del mes a partir de la lista [(1, "Enero"), ...]."""
+    return dict(months).get(number, "")

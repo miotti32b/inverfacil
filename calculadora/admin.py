@@ -33,6 +33,12 @@ from .models import (
     PymeStockMovement,
     PymeAuditLog,
     PersonalWalletSettings,
+    PersonalAccount,
+    PersonalTransfer,
+    PersonalInstallmentPlan,
+    PersonalRecurring,
+    PersonalGoal,
+    PersonalGoalContribution,
     PersonalExpenseCategory,
     PersonalWalletMovement,
     PersonalBudget,
@@ -330,25 +336,61 @@ class PymeAuditLogAdmin(admin.ModelAdmin):
 
 @admin.register(PersonalWalletSettings)
 class PersonalWalletSettingsAdmin(admin.ModelAdmin):
-    list_display = ("id", "business", "display_currency", "investment_suggestion_percent", "updated_at")
-    list_editable = ("display_currency", "investment_suggestion_percent")
+    list_display = ("business", "withdrawals_since", "cushion_months", "updated_at")
+
+
+@admin.register(PersonalAccount)
+class PersonalAccountAdmin(admin.ModelAdmin):
+    list_display = ("name", "business", "kind", "opening_balance", "active")
+    list_filter = ("business", "kind", "active")
+    search_fields = ("name",)
 
 
 @admin.register(PersonalExpenseCategory)
 class PersonalExpenseCategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "business", "active", "color", "created_at")
+    list_display = ("name", "business", "kind", "active", "color", "created_at")
     list_editable = ("active", "color")
-    list_filter = ("business", "active")
+    list_filter = ("business", "kind", "active")
     search_fields = ("name",)
     readonly_fields = ("created_at",)
 
 
 @admin.register(PersonalWalletMovement)
-class PersonalWalletMovementAdmin(admin.ModelAdmin):
-    list_display = ("date", "kind", "category", "description", "amount", "payment_method", "source")
-    list_filter = ("business", "date", "kind", "category", "source")
-    search_fields = ("description", "payment_method", "notes")
+class PersonalWalletMovementAdmin(SoftDeleteAdminMixin, admin.ModelAdmin):
+    list_display = ("date", "business", "kind", "account", "category", "description", "amount", "source", "deleted_at")
+    list_filter = ("business", "kind", "account", "category", "source", "date")
+    search_fields = ("description", "notes")
     readonly_fields = ("created_at",)
+
+
+@admin.register(PersonalTransfer)
+class PersonalTransferAdmin(SoftDeleteAdminMixin, admin.ModelAdmin):
+    list_display = ("date", "business", "from_account", "to_account", "amount_from", "amount_to", "deleted_at")
+    list_filter = ("business", "date")
+
+
+@admin.register(PersonalInstallmentPlan)
+class PersonalInstallmentPlanAdmin(admin.ModelAdmin):
+    list_display = ("description", "business", "account", "total_amount", "installments", "first_date")
+    list_filter = ("business",)
+
+
+@admin.register(PersonalRecurring)
+class PersonalRecurringAdmin(admin.ModelAdmin):
+    list_display = ("description", "business", "kind", "amount", "day_of_month", "account", "active")
+    list_filter = ("business", "kind", "active")
+
+
+class PersonalGoalContributionInline(admin.TabularInline):
+    model = PersonalGoalContribution
+    extra = 0
+
+
+@admin.register(PersonalGoal)
+class PersonalGoalAdmin(admin.ModelAdmin):
+    list_display = ("name", "business", "target_amount", "currency", "deadline", "achieved_at", "archived")
+    list_filter = ("business", "archived")
+    inlines = [PersonalGoalContributionInline]
 
 
 @admin.register(PersonalBudget)
