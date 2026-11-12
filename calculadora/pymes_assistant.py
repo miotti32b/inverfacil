@@ -12,6 +12,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
+from django.db.models import Sum
 from django.utils import timezone
 
 from . import pymes_services as svc
@@ -94,7 +95,39 @@ TOOLS = [
         "rubro": {"type": "string"}, "item": {"type": "string"}, "importe": AMOUNT, "proveedor": {"type": "string"}, "fecha": DATE,
     }, ["importe"]),
 ]
-PROPOSAL_TOOLS = {tool["function"]["name"] for tool in TOOLS if tool["function"]["name"].startswith("proponer_")}
+SCREENS = {
+    "carga": ("erp", "carga"), "metricas": ("erp", "metricas"), "clientes": ("erp", "clientes"),
+    "cuenta_corriente": ("erp", "cuenta"), "insumos": ("erp", "insumos"),
+    "billetera": ("wallet", "inicio"), "movimientos": ("wallet", "movimientos"), "metas": ("wallet", "metas"),
+    "presupuesto": ("wallet", "presupuesto"), "evolucion": ("wallet", "evolucion"), "cuentas": ("wallet", "config"),
+}
+
+TOOLS += [
+    _fn("ver_dia", "Ventas y costos del negocio cargados en un dia.", {"fecha": DATE}),
+    _fn("ver_cliente", "Ficha de un cliente del negocio: precio actual, ultimo precio cobrado, compras de los ultimos 90 dias y deuda.",
+        {"cliente": {"type": "string"}}, ["cliente"]),
+    _fn("ver_stock", "Stock de insumos del negocio, minimos y cuales estan bajos.", {}),
+    _fn("ver_sugerencias", "Sugerencias de mejora del sistema ya anotadas y su estado (nueva, planificada con fecha, hecha).", {}),
+    _fn("registrar_sugerencia", "Anota una idea, queja o problema del usuario sobre el SISTEMA (no sobre su plata) para planificar mejoras. Se guarda directo.", {
+        "mensaje": {"type": "string", "description": "La sugerencia en palabras claras y concretas."},
+        "tipo": {"type": "string", "enum": ["idea", "problem", "question"]},
+    }, ["mensaje"]),
+    _fn("proponer_cobro", "Propone registrar un cobro de un cliente que debia (cuenta corriente del negocio).", {
+        "cliente": {"type": "string"}, "importe": AMOUNT,
+        "medio": {"type": "string", "enum": ["efectivo", "transferencia", "mercadopago", "cheque", "otro"]}, "fecha": DATE,
+    }, ["cliente", "importe"]),
+    _fn("proponer_stock", "Propone un movimiento de stock de un insumo: consumo, conteo fisico o entrada sin costo.", {
+        "insumo": {"type": "string"}, "tipo": {"type": "string", "enum": ["consumo", "conteo", "entrada"]},
+        "cantidad": {"type": "number"}, "fecha": DATE,
+    }, ["insumo", "tipo", "cantidad"]),
+    _fn("proponer_precio_cliente", "Propone cambiar el precio actual (por unidad de venta) de un cliente del negocio.", {
+        "cliente": {"type": "string"}, "precio": AMOUNT,
+    }, ["cliente", "precio"]),
+    _fn("ir_a", "Ofrece un boton para ir a una pantalla del sistema cuando el usuario pregunta donde esta algo.", {
+        "pantalla": {"type": "string", "enum": list(SCREENS)},
+    }, ["pantalla"]),
+]
+PROPOSAL_TOOLS = {tool["function"]["name"] for tool in TOOLS if tool["function"]["name"].startswith("proponer_")} | {"ir_a"}
 
 
 # ============================================================
@@ -103,8 +136,11 @@ PROPOSAL_TOOLS = {tool["function"]["name"] for tool in TOOLS if tool["function"]
 
 
 class AssistantContext:
-    def __init__(self, business, today=None):
+    def __init__(self, business, today=None, user=None, page="", urls=None):
         self.business = business
+        self.user = user
+        self.page = str(page or "")[:60]
+        self.urls = urls or {}
         self.today = today or timezone.localdate()
         self.settings = wsvc.ensure_setup(business)
         self.money = wsvc.WalletMoney.load("ARS", need_rates=business.wallet_accounts.filter(kind="usd").exists())
@@ -113,14 +149,15 @@ class AssistantContext:
         self.goals = list(business.wallet_goals.filter(archived=False))
         self.products = list(business.products.filter(active=True))
         self.cost_categories = list(business.cost_categories.filter(active=True))
+        self.supplies = list(business.supplies.filter(active=True))
 
     def system_prompt(self):
         clients = list(self.business.clients.filter(active=True).order_by("name").values_list("name", flat=True)[:80])
         expense = [c.name for c in self.categories if c.kind == "expense"]
         income = [c.name for c in self.categories if c.kind == "income"]
         accounts = [f"{a.name} ({a.get_kind_display()}{', USD' if a.currency == 'USD' else ''})" for a in self.accounts]
-        return f"""Sos el asistente de la billetera personal y del negocio "{self.business.name}" ({self.business.tagline}). Hablas en castellano rioplatense, corto y claro.
-Hoy es {DAYS[self.today.weekday()]} {self.today:%d/%m/%Y} ({self.today.isoformat()}).
+        return f"""Sos el asistente de todo el sistema de "{self.business.name}" ({self.business.tagline}): el ERP del negocio (ventas, costos, clientes, cuenta corriente, insumos, metricas) y la billetera personal del duenio. Hablas en castellano rioplatense, corto y claro.
+Hoy es {DAYS[self.today.weekday()]} {self.today:%d/%m/%Y} ({self.today.isoformat()}). El usuario esta en la pantalla: {self.page or "desconocida"}.
 
 Que podes hacer:
 - Responder preguntas usando SOLO las herramientas ver_* (nunca inventes numeros; si no tenes el dato, decilo).
@@ -131,6 +168,8 @@ Que podes hacer:
 - Retiro del negocio ("saque 300 lucas de Naif", "me pague") -> proponer_retiro. Gasto personal -> proponer_gasto. Algo del negocio (mercaderia, sueldos del local, ventas a clientes) -> proponer_costo / proponer_venta.
 - Las ventas se cargan en {self.business.unit_plural} ("{self.business.unit_short}"); "media docena" = 0.5.
 - No des consejos de inversion especificos (acciones, cripto puntuales); si podes sugerir ordenar gastos o apartar para metas.
+- Si pregunta donde esta algo o como se hace algo en el sistema, explicalo en 1-2 lineas y ofrece ir_a.
+- Mejoras del sistema: si el usuario se queja, dice que algo le cuesta, le falta algo o propone una idea sobre el SISTEMA, anotalo con registrar_sugerencia (en palabras claras y concretas) y contale que quedo anotado para una proxima actualizacion. Si te pide feedback o te responde una pregunta sobre como mejorar el sistema, hace como mucho UNA repregunta corta para entender mejor (que pantalla, que intentaba hacer) y anotalo. Si pregunta por mejoras pedidas, usa ver_sugerencias.
 
 Cuentas personales: {", ".join(accounts) or "ninguna"}
 Categorias de gasto: {", ".join(expense)}
@@ -138,6 +177,7 @@ Categorias de ingreso: {", ".join(income)}
 Metas: {", ".join(f"{g.name} ({g.currency})" for g in self.goals) or "ninguna"}
 Productos del negocio: {", ".join(p.name for p in self.products)}
 Rubros de costo del negocio: {", ".join(c.name for c in self.cost_categories)}
+Insumos con stock: {", ".join(f"{x.name} ({x.unit})" for x in self.supplies) or "ninguno"}
 Clientes del negocio: {", ".join(clients)}"""
 
     # --- busquedas por nombre ---
@@ -250,7 +290,70 @@ Clientes del negocio: {", ".join(clients)}"""
             rows, totals = svc.receivables(self.business, today)
             return {"total": float(totals["balance"]), "clientes": [
                 {"cliente": r["name"], "saldo": float(r["balance"]), "dias_deuda_mas_vieja": r["oldest_days"]} for r in rows[:15]]}
+        if name == "ver_dia":
+            day = svc.safe_day(args.get("fecha"), default=today)
+            sales = list(self.business.sales.filter(date=day).select_related("client", "product")[:60])
+            costs = list(self.business.costs.filter(date=day).select_related("category")[:60])
+            return {
+                "fecha": day.isoformat(),
+                "ventas": [{"cliente": x.client.name, "producto": x.product_name, "cantidad": float(x.quantity),
+                            "total": float(x.total), "cobrado": x.paid} for x in sales],
+                "total_ventas": float(sum((x.total for x in sales), Decimal("0"))),
+                "costos": [{"rubro": x.category.name, "item": x.item, "importe": float(x.amount)} for x in costs],
+                "total_costos": float(sum((x.amount for x in costs), Decimal("0"))),
+            }
+        if name == "ver_cliente":
+            client = self._client(args.get("cliente"))
+            if not client:
+                return {"error": "no encontre ese cliente", "parecidos": self._similar_clients(args.get("cliente"))}
+            since = today - timedelta(days=90)
+            recent = client.sales.filter(date__gte=since)
+            last = client.sales.filter(unit_price__gt=0).order_by("-date", "-created_at").first()
+            debt = next((r for r in svc.receivables(self.business, today)[0] if r["client_id"] == client.id), None)
+            return {
+                "cliente": client.name, "activo": client.active, "precio_actual": float(client.current_price),
+                "ultimo_precio_cobrado": float(last.unit_price) if last else None,
+                "ultima_compra": last.date.isoformat() if last else None,
+                "compras_90_dias": recent.count(),
+                f"{self.business.unit_plural}_90_dias": float(recent.aggregate(s=Sum("quantity"))["s"] or 0),
+                "total_90_dias": float(recent.aggregate(s=Sum("total"))["s"] or 0),
+                "deuda": float(debt["balance"]) if debt else 0.0,
+            }
+        if name == "ver_stock":
+            return [{"insumo": r["supply"].name, "stock": float(r["stock"]), "unidad": r["supply"].unit,
+                     "minimo": float(r["supply"].min_stock), "bajo": r["low"] or r["empty"]} for r in svc.supply_levels(self.business)]
+        if name == "ver_sugerencias":
+            return [{"sugerencia": f.message, "estado": f.get_status_display(),
+                     "planificada_para": f.planned_for.isoformat() if f.planned_for else None, "respuesta": f.response or None}
+                    for f in self.business.feedback.exclude(status="discarded")[:20]]
+        if name == "registrar_sugerencia":
+            from .models import PymeFeedback
+
+            message = str(args.get("mensaje") or "").strip()[:2000]
+            if not message:
+                return {"error": "sugerencia vacia"}
+            PymeFeedback.objects.create(
+                business=self.business, user=self.user if self.user and self.user.is_authenticated else None,
+                kind=args.get("tipo") if args.get("tipo") in ("idea", "problem", "question") else "idea",
+                page=self.page, message=message,
+            )
+            self.feedback_saved = True
+            return {"estado": "anotada para una proxima actualizacion"}
         return {"error": "herramienta desconocida"}
+
+    def _client(self, name):
+        name = svc.normalize_name(name)
+        if not name:
+            return None
+        exact = self.business.clients.filter(name__iexact=name).first()
+        if exact:
+            return exact
+        partial = list(self.business.clients.filter(name__icontains=name)[:2])
+        return partial[0] if len(partial) == 1 else None
+
+    def _similar_clients(self, name):
+        first = svc.normalize_name(name)[:3]
+        return list(self.business.clients.filter(name__icontains=first).values_list("name", flat=True)[:8]) if first else []
 
     # ============================================================
     # Propuestas -> campos del formulario real
@@ -310,7 +413,57 @@ Clientes del negocio: {", ".join(clients)}"""
                 "action": "cost", "category_id": category.id if category else "", "item": args.get("item") or "Costo general",
                 "amount": amount, "supplier": args.get("proveedor") or "", "paid": True, "date": self.date(args.get("fecha")),
             }}
+        if name == "proponer_cobro":
+            client = self._client(args.get("cliente"))
+            return {"type": "payment", "target": "erp", "values": {
+                "action": "payment", "client": client.name if client else (args.get("cliente") or ""), "amount": amount,
+                "method": args.get("medio") or "efectivo", "date": self.date(args.get("fecha")),
+            }, "new_client": client is None}
+        if name == "proponer_stock":
+            supply = self._match(self.supplies, args.get("insumo"))
+            kind = {"consumo": "out", "conteo": "count", "entrada": "in"}.get(args.get("tipo"), "out")
+            return {"type": "stock", "target": "erp", "values": {
+                "action": "stock", "supply_id": supply.id if supply else "", "kind": kind,
+                "quantity": args.get("cantidad"), "date": self.date(args.get("fecha")),
+            }}
+        if name == "proponer_precio_cliente":
+            client = self._client(args.get("cliente"))
+            if not client:
+                return None
+            return {"type": "client_price", "target": "erp", "values": {
+                "action": "client_update", "client_id": client.id, "client_name": client.name,
+                "current_price": args.get("precio"), "active": True,
+            }}
+        if name == "ir_a":
+            target, tab = SCREENS.get(args.get("pantalla"), ("erp", "carga"))
+            base = self.urls.get("wallet" if target == "wallet" else "erp", "")
+            return {"type": "link", "target": target,
+                    "values": {"url": f"{base}?tab={tab}", "label": str(args.get("pantalla", "")).replace("_", " ")}}
         return None
+
+
+# ============================================================
+# Datos para la pantalla (listas para armar las tarjetas)
+# ============================================================
+
+
+def page_data(business, urls):
+    """Lo que necesita el JS del asistente para dibujar tarjetas editables. Solo lee, no escribe."""
+    from .models import PymePayment
+
+    return {
+        "urls": urls,
+        "unit": business.unit_plural,
+        "accounts": [{"id": a.id, "name": a.name, "currency": a.currency, "kind": a.kind} for a in business.wallet_accounts.filter(active=True)],
+        "expense_categories": [{"id": c.id, "name": c.name} for c in business.wallet_categories.filter(active=True, kind="expense")],
+        "income_categories": [{"id": c.id, "name": c.name} for c in business.wallet_categories.filter(active=True, kind="income")],
+        "goals": [{"id": g.id, "name": g.name} for g in business.wallet_goals.filter(archived=False)],
+        "products": [{"id": p.id, "name": p.name} for p in business.products.filter(active=True)],
+        "cost_categories": [{"id": c.id, "name": c.name} for c in business.cost_categories.filter(active=True)],
+        "supplies": [{"id": x.id, "name": f"{x.name} ({x.unit})"} for x in business.supplies.filter(active=True)],
+        "clients": list(business.clients.filter(active=True).order_by("name").values_list("name", flat=True)),
+        "payment_methods": [{"id": k, "name": v} for k, v in PymePayment.METHOD_CHOICES],
+    }
 
 
 # ============================================================
@@ -347,12 +500,13 @@ def _json_default(value):
     return str(value)
 
 
-def chat(business, message, history=None, client=None, today=None):
-    """Devuelve {"reply": str, "proposals": [...]}"""
+def chat(business, message, history=None, client=None, today=None, user=None, page="", urls=None):
+    """Devuelve {"reply": str, "proposals": [...], "feedback_saved": bool}"""
     message = str(message or "").strip()[:MAX_MESSAGE_LENGTH]
     if not message:
         return {"reply": "Escribime que queres cargar o consultar.", "proposals": []}
-    ctx = AssistantContext(business, today=today)
+    ctx = AssistantContext(business, today=today, user=user, page=page, urls=urls)
+    ctx.feedback_saved = False
     client = client or _client()
     messages = [{"role": "system", "content": ctx.system_prompt()}, *_clean_history(history), {"role": "user", "content": message}]
     proposals = []
@@ -366,7 +520,7 @@ def chat(business, message, history=None, client=None, today=None):
         choice = response.choices[0].message
         calls = choice.tool_calls or []
         if not calls:
-            return {"reply": (choice.content or "").strip() or "Listo.", "proposals": proposals}
+            return {"reply": (choice.content or "").strip() or "Listo.", "proposals": proposals, "feedback_saved": ctx.feedback_saved}
         messages.append({
             "role": "assistant", "content": choice.content or "",
             "tool_calls": [{"id": c.id, "type": "function", "function": {"name": c.function.name, "arguments": c.function.arguments}} for c in calls],
@@ -390,4 +544,4 @@ def chat(business, message, history=None, client=None, today=None):
                 logger.exception("Fallo la herramienta %s del asistente", name)
                 result = {"error": "no se pudo obtener ese dato"}
             messages.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(result, default=_json_default, ensure_ascii=False)})
-    return {"reply": "Te prepare lo que pude; revisa las tarjetas." if proposals else "No llegue a una respuesta, proba de nuevo.", "proposals": proposals}
+    return {"reply": "Te prepare lo que pude; revisa las tarjetas." if proposals else "No llegue a una respuesta, proba de nuevo.", "proposals": proposals, "feedback_saved": ctx.feedback_saved}

@@ -1639,6 +1639,37 @@ class PymeAuditLog(models.Model):
         return f"{self.created_at:%d/%m/%Y %H:%M} {self.get_action_display()} {self.model_name} #{self.object_id}"
 
 
+class PymeFeedback(models.Model):
+    """Ideas y problemas de uso que el asistente le pregunta al usuario, para planificar mejoras."""
+
+    KIND_CHOICES = [("idea", "Idea / mejora"), ("problem", "Problema / algo molesta"), ("question", "Duda de uso")]
+    STATUS_CHOICES = [
+        ("new", "Nueva"),
+        ("planned", "Planificada"),
+        ("done", "Hecha"),
+        ("discarded", "Descartada"),
+    ]
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="feedback")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default="idea")
+    page = models.CharField(max_length=60, blank=True, default="", help_text="Pantalla donde estaba el usuario.")
+    message = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="new")
+    planned_for = models.DateField(null=True, blank=True, help_text="Fecha estimada de la mejora.")
+    response = models.CharField(max_length=240, blank=True, default="", help_text="Respuesta que vera el usuario al preguntarle al asistente.")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["status", "-created_at"]
+        verbose_name = "PyME sugerencia de mejora"
+        verbose_name_plural = "PyME sugerencias de mejora"
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.message[:60]}"
+
+
 class PersonalWalletSettings(models.Model):
     business = models.OneToOneField(PymeBusiness, on_delete=models.CASCADE, related_name="wallet_settings")
     withdrawals_since = models.DateField(

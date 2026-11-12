@@ -107,7 +107,7 @@ urlpatterns = [
     path("distribuidora-rodriguez/billetera/", views_wallet.pyme_wallet, {"slug": "rodriguez"}, name="rodriguez_wallet"),
     path("erp/<slug:slug>/", views_pymes.pyme_erp, name="pyme_erp"),
     path("erp/<slug:slug>/billetera/", views_wallet.pyme_wallet, name="pyme_wallet"),
-    path("erp/<slug:slug>/billetera/asistente/", views_wallet.pyme_wallet_assistant, name="pyme_wallet_assistant"),
+    path("erp/<slug:slug>/asistente/", views_wallet.pyme_assistant, name="pyme_assistant"),
     path("erp/<slug:slug>/exportar/", views_pymes.pyme_export, name="pyme_export"),
 
     # ERP El Flete de Dibu (logistica, mudanzas y fletes)

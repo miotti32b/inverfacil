@@ -268,7 +268,7 @@ class AssistantTests(WalletBase):
                     json.dumps(ctx.run_query(name, {}), default=str)
 
     def test_endpoint_requires_access_and_handles_missing_key(self):
-        api = reverse("pyme_wallet_assistant", kwargs={"slug": self.business.slug})
+        api = reverse("pyme_assistant", kwargs={"slug": self.business.slug})
         with patch.dict("os.environ", {"OPENAI_API_KEY": ""}), patch.object(pymes_assistant.settings, "OPENAI_API_KEY", None, create=True):
             response = self.client.post(api, json.dumps({"message": "hola"}), content_type="application/json")
         self.assertIn("no esta configurado", response.json()["reply"])
@@ -294,3 +294,58 @@ class AssistantTests(WalletBase):
         fake = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: (_ for _ in ()).throw(NoCredit()))))
         with self.assertRaisesMessage(pymes_assistant.AssistantUnavailable, "sin credito"):
             pymes_assistant.chat(self.business, "hola", client=fake)
+
+
+class FloatingAssistantTests(AssistantTests):
+    def test_bubble_is_on_erp_and_wallet(self):
+        erp = reverse("pyme_erp", kwargs={"slug": self.business.slug})
+        for url in (erp, self.url):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, 'id="paBubble"')
+                self.assertContains(response, reverse("pyme_assistant", kwargs={"slug": self.business.slug}))
+
+    def test_feedback_is_saved_with_page_and_user(self):
+        from calculadora.models import PymeFeedback
+
+        fake = FakeOpenAI([
+            _response(calls=[_tool_call("f1", "registrar_sugerencia", {"mensaje": "Poder cargar varias ventas juntas", "tipo": "idea"})]),
+            _response(content="Anotado para una proxima actualizacion."),
+        ])
+        result = pymes_assistant.chat(self.business, "me cuesta cargar ventas una por una", client=fake, user=self.user, page="erp / carga")
+        self.assertTrue(result["feedback_saved"])
+        feedback = PymeFeedback.objects.get()
+        self.assertEqual((feedback.user, feedback.page, feedback.kind, feedback.status), (self.user, "erp / carga", "idea", "new"))
+        feedback.status, feedback.planned_for = "planned", date(2027, 1, 15)
+        feedback.save()
+        listed = pymes_assistant.AssistantContext(self.business).run_query("ver_sugerencias", {})
+        self.assertEqual(listed[0]["planificada_para"], "2027-01-15")
+
+    def test_new_erp_proposals_and_navigation(self):
+        from calculadora.models import PymeSupply
+
+        PymeSupply.objects.create(business=self.business, name="Harina", unit="kg")
+        ctx = pymes_assistant.AssistantContext(self.business, urls={"erp": "/erp/x/", "wallet": "/erp/x/billetera/"})
+        payment = ctx.build_proposal("proponer_cobro", {"cliente": "MAXI", "importe": 5000})
+        self.assertEqual((payment["values"]["client"], payment["values"]["action"]), ("Maxi", "payment"))
+        stock = ctx.build_proposal("proponer_stock", {"insumo": "harina", "tipo": "conteo", "cantidad": 12})
+        self.assertEqual(stock["values"]["kind"], "count")
+        price = ctx.build_proposal("proponer_precio_cliente", {"cliente": "maxi", "precio": 13000})
+        self.assertEqual(price["values"]["action"], "client_update")
+        self.assertIsNone(ctx.build_proposal("proponer_precio_cliente", {"cliente": "nadie", "precio": 1}))
+        link = ctx.build_proposal("ir_a", {"pantalla": "cuenta_corriente"})
+        self.assertEqual(link["values"]["url"], "/erp/x/?tab=cuenta")
+
+    def test_client_price_card_saves_through_erp(self):
+        maxi = PymeClient.objects.get(name="Maxi")
+        erp = reverse("pyme_erp", kwargs={"slug": self.business.slug})
+        self.client.post(erp, {"action": "client_update", "client_id": maxi.id, "client_name": "Maxi",
+                               "current_price": "13.500", "active": "on", "return_url": self.url})
+        maxi.refresh_from_db()
+        self.assertEqual(maxi.current_price, D("13500"))
+        self.assertTrue(maxi.active)
+
+    def test_wallet_form_honours_return_url(self):
+        erp = reverse("pyme_erp", kwargs={"slug": self.business.slug})
+        response = self.client.post(self.url, {"action": "expense", "amount": "100", "account_id": self.cash.id, "return_url": erp + "?tab=metricas"})
+        self.assertRedirects(response, erp + "?tab=metricas", fetch_redirect_response=False)

@@ -478,6 +478,7 @@
     document.querySelectorAll("[data-save-button]").forEach(btn=>btn.addEventListener("click",()=>{try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type="sine";osc.frequency.value=740;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.02);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.16);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.17)}catch(e){}}));
     calc();
   </script>
+  {% include "calculadora/_pymes_assistant.html" %}
 {% endif %}
 </body>
 </html>

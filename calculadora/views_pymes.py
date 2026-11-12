@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from . import pymes_assistant
 from . import pymes_services as svc
 from .models import (
     PymeAuditLog,
@@ -502,6 +503,9 @@ def _erp_context(request, business, urls, today):
         "business": business,
         "urls": urls,
         "is_auth": True,
+        "assistant_data": pymes_assistant.page_data(business, urls),
+        "assistant_enabled": pymes_assistant.is_configured(),
+        "assistant_page": "erp",
         "today": today,
         "selected_date": selected_date,
         "money": money,

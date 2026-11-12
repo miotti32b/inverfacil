@@ -31,9 +31,6 @@
     .goal{border:1px solid var(--line);border-radius:8px;background:#fff;padding:14px;display:grid;gap:8px;position:relative;overflow:hidden}.goal h3{margin:0;font-size:16px}.goal .bar-track{height:14px}.goal.done{border-color:#abefc6;background:linear-gradient(180deg,#f3fff7,#fff)}.goal.done::after{content:"🎉";position:absolute;right:12px;top:8px;font-size:26px;animation:pop 1.2s ease infinite alternate}.goal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
     .budget-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.budget{border:1px solid var(--line);border-radius:8px;background:#fff;padding:11px;display:grid;gap:6px}.budget form{display:flex;gap:6px}
     .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.subtab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;font-weight:900;cursor:pointer}.subtab.active{background:var(--gold);border-color:var(--gold);color:#4a210d}.subpanel[hidden]{display:none}
-    .chat{display:grid;grid-template-rows:1fr auto;height:min(68vh,640px)}.chat-log{overflow-y:auto;padding:14px;display:grid;gap:10px;align-content:start;background:#fffdf7}.bubble{max-width:82%;padding:10px 13px;border-radius:14px;line-height:1.4;font-size:14px;white-space:pre-wrap}.bubble.user{justify-self:end;background:var(--red);color:var(--gold-2);border-bottom-right-radius:4px}.bubble.assistant{justify-self:start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}.bubble.typing{color:var(--muted);font-style:italic}
-    .proposal{justify-self:start;width:min(520px,100%);border:2px solid var(--gold);border-radius:10px;background:#fff;padding:12px;display:grid;gap:8px}.proposal h4{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px}.proposal .form-grid{grid-template-columns:1fr 1fr}.proposal.saved{border-color:#abefc6;opacity:.75}.proposal.discarded{opacity:.45;border-style:dashed}.proposal .actions{display:flex;gap:8px}
-    .chat-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#fff}.chat-form input{flex:1}.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px;background:#fffdf7}.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer}
     .modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(32,22,17,.42);padding:18px}.modal[hidden]{display:none}.modal-card{width:min(460px,100%);max-height:calc(100vh - 36px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 28px 70px rgba(0,0,0,.28);padding:16px;display:grid;gap:10px}.modal-head{display:flex;align-items:center;justify-content:space-between}.modal-head h2{font-size:17px;margin:0}
     @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes pop{from{transform:scale(1) rotate(-8deg)}to{transform:scale(1.2) rotate(8deg)}}
     @media (max-width:980px){.grid,.grid.even{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr 1fr}}
@@ -57,7 +54,6 @@
     {% if money.missing_rates %}<div class="warning">No hay cotizaciones del dolar blue: se muestra en pesos. Correr <code>python manage.py sync_blue_dollar</code>.</div>{% endif %}
     <nav class="app-tabs">
       <button class="app-tab" data-section="inicio">Inicio{% if insights %}<span class="badge">{{ insights|length }}</span>{% endif %}</button>
-      <button class="app-tab" data-section="asistente">Asistente</button>
       <button class="app-tab" data-section="movimientos">Movimientos</button>
       <button class="app-tab" data-section="metas">Metas</button>
       <button class="app-tab" data-section="presupuesto">Presupuesto y fijos</button>
@@ -133,28 +129,6 @@
           </div></section>{% endif %}
         </div>
       </div>
-    </section>
-
-    {# ===================== ASISTENTE ===================== #}
-    <section class="app-section" id="asistente" hidden>
-      <section class="panel">
-        <div class="panel-head"><div><h2>Asistente</h2><p>Escribi como hablas: "gaste 12 lucas en nafta con la tarjeta", "saque 300 mil de {{ business.name }}", "vendi 3 docenas a Maxi", "¿como vengo este mes?". Nada se guarda sin que toques Guardar.</p></div><button class="btn small" type="button" id="chatClear">Nueva charla</button></div>
-        {% if assistant_enabled %}
-        <div class="chat">
-          <div class="chat-log" id="chatLog" aria-live="polite"></div>
-          <div>
-            <div class="chips" id="chatChips">
-              <button class="chip" type="button">¿Cuanto puedo retirar este mes?</button>
-              <button class="chip" type="button">¿Como viene {{ business.name }} este mes?</button>
-              <button class="chip" type="button">¿Quien me debe plata?</button>
-              <button class="chip" type="button">¿Me alcanza para mis metas?</button>
-              <button class="chip" type="button">¿En que gaste mas este mes?</button>
-            </div>
-            <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="Escribi aca..." autocomplete="off" maxlength="600"><button class="btn primary" type="submit" id="chatSend">Enviar</button></form>
-          </div>
-        </div>
-        {% else %}<div class="panel-body"><div class="warning">El asistente no esta configurado: falta la variable OPENAI_API_KEY en el servidor.</div></div>{% endif %}
-      </section>
     </section>
 
     {# ===================== MOVIMIENTOS ===================== #}
@@ -347,11 +321,10 @@
     </form>
   </div>
 {% endwith %}
-  {{ assistant_data|json_script:"assistantData" }}
   <script>
     const $=id=>document.getElementById(id);
     const tabs=document.querySelectorAll(".app-tab[data-section]");
-    function setSection(id){if(!$(id))id="inicio";tabs.forEach(t=>t.classList.toggle("active",t.dataset.section===id));document.querySelectorAll(".app-section").forEach(s=>s.hidden=s.id!==id);const u=new URL(location);u.searchParams.set("tab",id);history.replaceState(null,"",u);if(id==="asistente"&&$("chatInput"))$("chatInput").focus()}
+    function setSection(id){if(!$(id))id="inicio";tabs.forEach(t=>t.classList.toggle("active",t.dataset.section===id));document.querySelectorAll(".app-section").forEach(s=>s.hidden=s.id!==id);const u=new URL(location);u.searchParams.set("tab",id);history.replaceState(null,"",u)}
     tabs.forEach(t=>t.addEventListener("click",()=>setSection(t.dataset.section)));
     document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>setSection(el.dataset.goto)));
     setSection(new URLSearchParams(location.search).get("tab")||"inicio");
@@ -362,84 +335,7 @@
     document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.hidden=true}));
     document.querySelectorAll("form[method=post]").forEach(f=>f.addEventListener("submit",e=>{if(e.defaultPrevented)return;f.querySelectorAll("button[type=submit]").forEach(b=>setTimeout(()=>b.disabled=true,0))}));
 
-    // ================= Asistente =================
-    const chatLog=$("chatLog");
-    if(chatLog){
-      const D=JSON.parse($("assistantData").textContent);
-      const CSRF=document.querySelector("[name=csrfmiddlewaretoken]").value;
-      const STORE="wallet-chat-{{ business.slug }}";
-      const WALLET_URL="{{ urls.wallet|escapejs }}", ERP_URL="{{ urls.erp|escapejs }}", API_URL="{% url 'pyme_wallet_assistant' slug=business.slug %}";
-      const TODAY="{{ today|date:'Y-m-d' }}";
-      const opts=(list,label="name")=>list.map(x=>[x.id,x[label]]);
-      const SPEC={
-        expense:{title:"Gasto",target:"wallet",fields:[["amount","Monto","num"],["category_id","Categoria",opts(D.expense_categories)],["account_id","Cuenta",opts(D.accounts)],["description","Descripcion","text"],["date","Fecha","date"]]},
-        income:{title:"Ingreso",target:"wallet",fields:[["amount","Monto","num"],["category_id","Categoria",opts(D.income_categories)],["account_id","Cuenta",opts(D.accounts)],["description","Descripcion","text"],["date","Fecha","date"]]},
-        withdrawal:{title:"Retiro de {{ business.name|escapejs }}",target:"wallet",fields:[["amount","Monto","num"],["account_id","A la cuenta",opts(D.accounts.filter(a=>a.kind!=="card"))],["date","Fecha","date"]]},
-        transfer:{title:"Entre cuentas",target:"wallet",fields:[["from_account_id","Desde",opts(D.accounts)],["to_account_id","Hacia",opts(D.accounts)],["amount_from","Sale","num"],["amount_to","Entra (si cambia moneda)","num"],["date","Fecha","date"]]},
-        installments:{title:"Compra en cuotas",target:"wallet",fields:[["description","Que es","text"],["total_amount","Total","num"],["installments","Cuotas","num"],["account_id","Tarjeta",opts(D.accounts)],["category_id","Categoria",opts(D.expense_categories)],["first_date","Primera cuota","date"]]},
-        goal:{title:"Nueva meta",target:"wallet",fields:[["name","Nombre","text"],["target_amount","Objetivo","num"],["currency","Moneda",[["ARS","Pesos"],["USD","Dolares"]]],["deadline","Para cuando","date"]]},
-        goal_contribution:{title:"Aporte a meta",target:"wallet",fields:[["goal_id","Meta",opts(D.goals)],["amount","Monto (negativo = usar)","num"]]},
-        sale:{title:"Venta en el ERP",target:"erp",fields:[["client","Cliente","text"],["product_id","Producto",opts(D.products)],["quantity","Cantidad ("+D.unit+")","num"],["unit_price","Precio (vacio = el del cliente)","num"],["paid","Cobrado","check"],["date","Fecha","date"]]},
-        cost:{title:"Costo en el ERP",target:"erp",fields:[["category_id","Rubro",opts(D.cost_categories)],["item","Item","text"],["amount","Importe","num"],["supplier","Proveedor","text"],["paid","Pagado","check"],["date","Fecha","date"]]},
-      };
-      let history=[];try{history=JSON.parse(sessionStorage.getItem(STORE)||"[]")}catch(e){}
-      const save=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(history.slice(-40)))}catch(e){}};
-      try{ // si el ultimo Guardar fallo la validacion, la tarjeta vuelve a quedar editable
-        const pending=sessionStorage.getItem(STORE+"-pending");sessionStorage.removeItem(STORE+"-pending");
-        if(pending!==null&&document.querySelector(".message.error")&&history[+pending]){history[+pending].state="";save()}
-      }catch(e){}
-      const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-      const fmtNum=v=>v===""||v==null?"":String(Math.round(Number(v)*100)/100);
-      function proposalNode(p,entry){
-        const spec=SPEC[p.type];if(!spec)return document.createTextNode("");
-        const form=document.createElement("form");form.method="post";form.className="proposal"+(entry.state?" "+entry.state:"");
-        form.action=spec.target==="erp"?ERP_URL:WALLET_URL;
-        let html=`<h4><span>${esc(spec.title)}${p.new_client?' · <small>cliente nuevo</small>':''}</span><small>${entry.state==="saved"?"✓ guardado":entry.state==="discarded"?"descartado":"revisá y guardá"}</small></h4>`;
-        html+=`<input type="hidden" name="csrfmiddlewaretoken" value="${esc(CSRF)}"><input type="hidden" name="action" value="${esc(p.values.action)}">`;
-        html+=spec.target==="erp"?`<input type="hidden" name="return_url" value="${esc(WALLET_URL)}?tab=asistente">`:`<input type="hidden" name="return_tab" value="asistente">`;
-        html+=`<div class="form-grid">`;
-        for(const [name,label,type] of spec.fields){
-          const v=p.values[name];
-          if(Array.isArray(type)){html+=`<label class="field"><span>${esc(label)}</span><select name="${name}">${type.map(([id,t])=>`<option value="${esc(id)}" ${String(id)===String(v)?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`}
-          else if(type==="check"){html+=`<label class="check"><input type="checkbox" name="${name}" ${v?"checked":""}> ${esc(label)}</label>`}
-          else{const t=type==="date"?"date":"text";const val=type==="num"?fmtNum(v):(v??"");html+=`<label class="field"><span>${esc(label)}</span><input type="${t}" name="${name}" value="${esc(type==="date"&&!val&&name!=="deadline"?TODAY:val)}" ${type==="num"?'inputmode="decimal"':""}></label>`}
-        }
-        html+=`</div>`;
-        if(!entry.state)html+=`<div class="actions"><button class="btn ok" type="submit">Guardar</button><button class="btn" type="button" data-discard>Descartar</button></div>`;
-        form.innerHTML=html;
-        form.querySelectorAll("input,select").forEach(el=>{if(entry.state)el.disabled=true});
-        form.addEventListener("submit",()=>{entry.state="saved";save();try{sessionStorage.setItem(STORE+"-pending",String(history.indexOf(entry)))}catch(e){}form.querySelector("[type=submit]").disabled=true});
-        const discard=form.querySelector("[data-discard]");if(discard)discard.addEventListener("click",()=>{entry.state="discarded";save();render()});
-        return form;
-      }
-      function render(){
-        chatLog.innerHTML="";
-        if(!history.length){const b=document.createElement("div");b.className="bubble assistant";b.textContent="¡Hola! Contame un gasto, un retiro o una venta, o preguntame como venis. Ej: \"ayer gaste 25 lucas en el super con debito\".";chatLog.appendChild(b)}
-        for(const entry of history){
-          if(entry.role==="proposal"){chatLog.appendChild(proposalNode(entry.proposal,entry));continue}
-          const b=document.createElement("div");b.className="bubble "+entry.role;b.textContent=entry.content;chatLog.appendChild(b);
-        }
-        chatLog.scrollTop=chatLog.scrollHeight;
-      }
-      async function send(text){
-        text=text.trim();if(!text)return;
-        const convo=history.filter(h=>h.role==="user"||h.role==="assistant").map(h=>({role:h.role,content:h.content}));
-        history.push({role:"user",content:text});save();render();
-        const typing=document.createElement("div");typing.className="bubble assistant typing";typing.textContent="Pensando…";chatLog.appendChild(typing);chatLog.scrollTop=chatLog.scrollHeight;
-        $("chatSend").disabled=true;
-        try{
-          const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":CSRF},body:JSON.stringify({message:text,history:convo})});
-          const data=await r.json();
-          history.push({role:"assistant",content:data.reply||data.error||"Sin respuesta."});
-          for(const p of (data.proposals||[]))history.push({role:"proposal",proposal:p,state:""});
-        }catch(e){history.push({role:"assistant",content:"No me pude conectar. Revisá la conexion y proba de nuevo."})}
-        $("chatSend").disabled=false;save();render();$("chatInput").focus();
-      }
-      $("chatForm").addEventListener("submit",e=>{e.preventDefault();const v=$("chatInput").value;$("chatInput").value="";send(v)});
-      document.querySelectorAll("#chatChips .chip").forEach(c=>c.addEventListener("click",()=>send(c.textContent)));
-      $("chatClear").addEventListener("click",()=>{history=[];save();render()});
-      render();
-    }
   </script>
+{% include "calculadora/_pymes_assistant.html" %}
 </body>
 </html>

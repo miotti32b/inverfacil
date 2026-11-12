@@ -12,6 +12,7 @@ from django.db.models import Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import pymes_assistant
@@ -32,7 +33,7 @@ from .models import (
 from .views_pymes import _urls
 
 ZERO = Decimal("0")
-TABS = {"inicio", "asistente", "movimientos", "metas", "presupuesto", "evolucion", "config"}
+TABS = {"inicio", "movimientos", "metas", "presupuesto", "evolucion", "config"}
 ASSISTANT_LIMIT_PER_HOUR = 60
 
 
@@ -358,6 +359,9 @@ def pyme_wallet(request, slug):
     year, month, start, end = _period(request, today)
 
     def back(tab):
+        return_url = request.POST.get("return_url") if request.method == "POST" else None
+        if return_url and return_url.startswith("/") and url_has_allowed_host_and_scheme(return_url, allowed_hosts={request.get_host()}):
+            return redirect(return_url)
         tab = tab if tab in TABS else "inicio"
         return redirect(f"{urls['wallet']}?tab={tab}&anio={year}&mes={month}")
 
@@ -424,15 +428,6 @@ def pyme_wallet(request, slug):
     active_accounts = [a for a in accounts if a.active]
     years = sorted({d.year for d in business.wallet_movements.dates("date", "year")} | {today.year}, reverse=True)
 
-    assistant_data = {
-        "accounts": [{"id": a.id, "name": a.name, "currency": a.currency, "kind": a.kind} for a in active_accounts],
-        "expense_categories": [{"id": c.id, "name": c.name} for c in categories if c.active and c.kind == "expense"],
-        "income_categories": [{"id": c.id, "name": c.name} for c in categories if c.active and c.kind == "income"],
-        "goals": [{"id": g["goal"].id, "name": g["goal"].name, "currency": g["goal"].currency} for g in goals],
-        "products": [{"id": p.id, "name": p.name} for p in business.products.filter(active=True)],
-        "cost_categories": [{"id": c.id, "name": c.name} for c in business.cost_categories.filter(active=True)],
-        "unit": business.unit_plural,
-    }
 
     return render(request, "calculadora/pymes_wallet.html", {
         "business": business,
@@ -476,13 +471,14 @@ def pyme_wallet(request, slug):
         "accounts": accounts,
         "active_accounts": active_accounts,
         "account_kinds": PersonalAccount.KIND_CHOICES,
-        "assistant_data": assistant_data,
+        "assistant_data": pymes_assistant.page_data(business, urls),
         "assistant_enabled": pymes_assistant.is_configured(),
+        "assistant_page": "billetera",
     })
 
 
 @require_POST
-def pyme_wallet_assistant(request, slug):
+def pyme_assistant(request, slug):
     business = get_object_or_404(PymeBusiness, slug=slug)
     if not business.user_can_access(request.user):
         return JsonResponse({"error": "Sesion vencida, volve a entrar."}, status=403)
@@ -496,10 +492,13 @@ def pyme_wallet_assistant(request, slug):
     except json.JSONDecodeError:
         return JsonResponse({"error": "Pedido invalido."}, status=400)
     try:
-        result = pymes_assistant.chat(business, payload.get("message"), payload.get("history"))
+        result = pymes_assistant.chat(
+            business, payload.get("message"), payload.get("history"),
+            user=request.user, page=payload.get("page"), urls=_urls(business),
+        )
     except pymes_assistant.AssistantUnavailable as error:
         return JsonResponse({"reply": str(error), "proposals": []})
     except Exception:
-        pymes_assistant.logger.exception("Error del asistente de billetera")
+        pymes_assistant.logger.exception("Error del asistente")
         return JsonResponse({"reply": "No me pude conectar con el asistente. Proba de nuevo en un momento.", "proposals": []})
     return JsonResponse(result)

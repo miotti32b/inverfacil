@@ -32,6 +32,7 @@ from .models import (
     PymeSupply,
     PymeStockMovement,
     PymeAuditLog,
+    PymeFeedback,
     PersonalWalletSettings,
     PersonalAccount,
     PersonalTransfer,
@@ -332,6 +333,19 @@ class PymeAuditLogAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(PymeFeedback)
+class PymeFeedbackAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "business", "user", "kind", "page", "short_message", "status", "planned_for")
+    list_editable = ("status", "planned_for")
+    list_filter = ("business", "status", "kind")
+    search_fields = ("message", "response")
+    readonly_fields = ("created_at", "updated_at", "user", "page")
+
+    @admin.display(description="Sugerencia")
+    def short_message(self, obj):
+        return obj.message[:90]
 
 
 @admin.register(PersonalWalletSettings)
