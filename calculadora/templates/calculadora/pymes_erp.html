@@ -43,12 +43,11 @@
   <main class="login">
     <form class="login-card" method="post">
       {% csrf_token %}<input type="hidden" name="action" value="login">
-      {% if business.logo %}
-      <div class="biz-logo-img"><img src="{% static business.logo %}" alt="{{ business.name }}"><div><strong>{{ business.name }}</strong><span>{{ business.tagline }}</span></div></div>
+      {% if business.logo_src %}
+      <div class="biz-logo-img"><img src="{{ business.logo_src }}" alt="{{ business.name }}"><div><strong>{{ business.name }}</strong><span>{{ business.tagline }}</span></div></div>
       {% else %}
       <div class="biz-logo"><strong>{{ business.name }}</strong><span>{{ business.tagline }}</span></div>
       {% endif %}
-      <h1>ERP PyMEs</h1>
       <p class="muted">Carga diaria de ventas, costos y metricas del negocio.</p>
       {% if login_error %}<div class="error">{{ login_error }}</div>{% endif %}
       <label class="field"><span>Usuario</span><input name="username" autocomplete="username" autofocus required></label>
@@ -61,7 +60,7 @@
   <main class="app">
     <header class="top">
       <div class="top-inner">
-        <a class="brand" href="{{ urls.erp }}">{% if business.logo %}<img class="brand-logo" src="{% static business.logo %}" alt="{{ business.name }}">{% else %}<span class="brand-mark">{{ business.name }}</span>{% endif %}</a>
+        <a class="brand" href="{{ urls.erp }}">{% if business.logo_src %}<img class="brand-logo" src="{{ business.logo_src }}" alt="{{ business.name }}">{% else %}<span class="brand-mark">{{ business.name }}</span>{% endif %}</a>
         <div class="top-actions">
           <div class="today">{{ today|date:"d/m/Y" }}<br>{{ request.user.get_username }}</div>
           <form method="post">{% csrf_token %}<input type="hidden" name="action" value="logout"><button class="btn gold" type="submit">Salir</button></form>
@@ -78,6 +77,7 @@
         <button class="app-tab" type="button" data-section="cuenta">Cuenta corriente{% if receivables %}<span class="badge">{{ receivables|length }}</span>{% endif %}</button>
         <button class="app-tab" type="button" data-section="insumos">Insumos{% if low_supplies %}<span class="badge">{{ low_supplies|length }}</span>{% endif %}</button>
         <a class="app-tab" href="{{ urls.wallet }}">Billetera</a>
+        <a class="app-tab" href="{{ urls.brand }}">Mi marca y productos</a>
       </nav>
 
       {# ================= CARGA DIARIA ================= #}
@@ -92,8 +92,8 @@
                 <div class="form-grid">
                   <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
                   <label class="field wide"><span class="field-line"><span>Cliente</span><button class="icon-btn" type="button" data-modal-open="clientModal" title="Nuevo cliente">+</button></span><input name="client" id="clientName" list="clients" placeholder="Particular" autocomplete="off"></label>
-                  <label class="field"><span class="field-line"><span>Producto</span><button class="icon-btn" type="button" data-modal-open="productModal" title="Nuevo producto">+</button></span><select name="product_id" id="productId">{% for product in products %}<option value="{{ product.id }}">{{ product.name }}</option>{% endfor %}</select></label>
-                  <label class="field"><span>Cantidad ({{ business.unit_plural }})</span><input name="quantity" id="qty" inputmode="decimal" placeholder="Ej: 1,5" required></label>
+                  <label class="field"><span class="field-line"><span>Producto</span><button class="icon-btn" type="button" data-modal-open="productModal" title="Nuevo producto">+</button></span><select name="product_id" id="productId">{% for product in products %}<option value="{{ product.id }}" data-unit="{{ product.get_sale_unit_display }}">{{ product.name }}</option>{% endfor %}</select></label>
+                  <label class="field"><span>Cantidad (<span id="qtyUnit">{{ business.unit_plural }}</span>)</span><input name="quantity" id="qty" inputmode="decimal" placeholder="Ej: 1,5" required></label>
                   <label class="field"><span>Precio por {{ business.unit_singular }}</span><input name="unit_price" id="price" inputmode="decimal" placeholder="0"></label>
                   <label class="field"><span>Total</span><input id="saleTotal" readonly tabindex="-1"></label>
                   <label class="check"><input type="checkbox" name="paid" checked> Cobrado</label>
@@ -216,7 +216,7 @@
           <div class="panel-body">
             <div class="sheet">
               <table>
-                <thead><tr><th>Cliente</th><th class="right">{{ business.unit_plural|capfirst }}</th><th class="right">Monto</th><th class="right" title="Ventas menos costo variable de lo que compro">Contribucion</th><th class="right">Precio prom.</th><th class="right">Precio actual</th><th>Activo</th></tr></thead>
+                <thead><tr><th>Cliente</th><th class="right">{{ business.unit_plural|capfirst }}</th><th class="right">Monto</th><th class="right" title="Ventas menos costo variable de lo que compro">Contribucion</th><th class="right">Precio prom.</th><th class="right">Precio actual</th><th>Lista</th><th>Activo</th></tr></thead>
                 <tbody>
                   {% for client in clients %}
                   <tr>
@@ -234,13 +234,19 @@
                     </td>
                     <td>
                       <form class="inline-price" method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
+                        <select name="price_list" onchange="this.form.submit()" aria-label="Lista de precios de {{ client.name }}"><option value="minorista" {% if client.price_list == "minorista" %}selected{% endif %}>Minorista</option><option value="mayorista" {% if client.price_list == "mayorista" %}selected{% endif %}>Mayorista</option></select>
+                      </form>
+                    </td>
+                    <td>
+                      <form class="inline-price" method="post">
                         {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}">
                         <label class="check"><input type="checkbox" name="active" {% if client.active %}checked{% endif %} onchange="this.form.submit()"> Activo</label>
                       </form>
                     </td>
                   </tr>
                   {% empty %}
-                  <tr><td colspan="7">Todavia no hay clientes.</td></tr>
+                  <tr><td colspan="8">Todavia no hay clientes.</td></tr>
                   {% endfor %}
                 </tbody>
               </table>
@@ -378,7 +384,9 @@
       {% csrf_token %}<input type="hidden" name="action" value="product">
       <div class="modal-head"><h2>Nuevo producto</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
       <label class="field"><span>Nombre</span><input name="product_name" required placeholder="Ej: Docena promo"></label>
-      <label class="field"><span>Precio sugerido</span><input name="suggested_price" inputmode="decimal" placeholder="0"></label>
+      <label class="field"><span>Se vende por</span><select name="sale_unit"><option value="u">unidad</option><option value="kg">kg</option></select></label>
+      <label class="field"><span>Precio minorista</span><input name="suggested_price" inputmode="decimal" placeholder="0"></label>
+      <label class="field"><span>Precio mayorista</span><input name="wholesale_price" inputmode="decimal" placeholder="Vacio = igual al minorista"></label>
       <label class="check"><input type="checkbox" name="counts_as_unit" checked> Suma {{ business.unit_plural }} vendidas (desmarcar para envios u otros cargos)</label>
       <button class="btn primary full" type="submit">Guardar producto</button>
     </form>
@@ -388,7 +396,8 @@
       {% csrf_token %}<input type="hidden" name="action" value="client">
       <div class="modal-head"><h2>Nuevo cliente</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
       <label class="field"><span>Nombre</span><input name="client_name" required placeholder="Ej: Bar Centro"></label>
-      <label class="field"><span>Precio actual por {{ business.unit_singular }}</span><input name="current_price" inputmode="decimal" placeholder="0"></label>
+      <label class="field"><span>Lista de precios</span><select name="price_list"><option value="minorista">Minorista</option><option value="mayorista">Mayorista</option></select></label>
+      <label class="field"><span>Precio especial por {{ business.unit_singular }} (opcional)</span><input name="current_price" inputmode="decimal" placeholder="Vacio = precio de la lista"></label>
       <button class="btn primary full" type="submit">Guardar cliente</button>
     </form>
   </div>
@@ -437,6 +446,8 @@
   </div>
   {{ product_prices_json|json_script:"productPricesData" }}
   {{ client_prices_json|json_script:"clientPricesData" }}
+  {{ client_lists_json|json_script:"clientListsData" }}
+  {{ product_lists_json|json_script:"productListsData" }}
   {{ cost_category_items_json|json_script:"costItemsData" }}
   <script>
     const $=id=>document.getElementById(id);
@@ -450,20 +461,26 @@
     filterBook("sale");
     const productPrices=JSON.parse($("productPricesData").textContent);
     const clientPrices=JSON.parse($("clientPricesData").textContent);
+    const clientLists=JSON.parse($("clientListsData").textContent);
+    const productLists=JSON.parse($("productListsData").textContent);
     const costCategoryItems=JSON.parse($("costItemsData").textContent);
     const product=$("productId"), clientName=$("clientName"), qty=$("qty"), price=$("price"), total=$("saleTotal");
     const costCategory=$("costCategory"), costItem=$("costItem");
     function clean(v){v=String(v||"0").replace("$","").replaceAll(" ","");if(v.includes(",")&&v.includes(".")){v=v.lastIndexOf(",")>v.lastIndexOf(".")?v.replaceAll(".","").replace(",","."):v.replaceAll(",","")}else if(v.includes(",")){const d=v.split(",").pop();v=d.length===3?v.replace(",",""):v.replace(",",".")}else if(v.includes(".")){const d=v.split(".").pop();if(d.length===3)v=v.replace(".","")}return Number(v)||0}
     function cleanQty(v){return Number(String(v||"0").replace(",","."))||0}
     function clientPrice(){if(!clientName)return "";const key=Object.keys(clientPrices).find(name=>name.toLowerCase()===clientName.value.trim().toLowerCase());return key?clientPrices[key]:""}
+    function listPrice(){if(!product)return "";const p=productLists[product.value];if(!p)return "";const key=clientName&&Object.keys(clientLists).find(name=>name.toLowerCase()===clientName.value.trim().toLowerCase());if(key&&clientLists[key]==="mayorista"&&p.mayorista)return p.mayorista;return p.minorista}
+    function salePrice(){return clientPrice()||listPrice()||(product&&productPrices[product.value])||""}
+    function syncUnit(){const opt=product&&product.selectedOptions[0];if(opt&&opt.dataset.unit&&$("qtyUnit"))$("qtyUnit").textContent=opt.dataset.unit}
     function calc(){if(total)total.value="$ "+Math.round(cleanQty(qty&&qty.value)*clean(price&&price.value)).toLocaleString("es-AR")}
     function fillCostItems(categoryEl,itemEl,selected){if(!categoryEl||!itemEl)return;const items=costCategoryItems[categoryEl.value]||[];itemEl.innerHTML="";items.forEach(item=>{const o=document.createElement("option");o.value=item;o.textContent=item;if(item===selected)o.selected=true;itemEl.appendChild(o)});if(selected&&![...itemEl.options].some(o=>o.value===selected)){const o=document.createElement("option");o.value=selected;o.textContent=selected;o.selected=true;itemEl.appendChild(o)}if(!itemEl.options.length){const o=document.createElement("option");o.value="Costo general";o.textContent="Costo general";itemEl.appendChild(o)}}
     [qty,price].forEach(el=>el&&el.addEventListener("input",calc));
-    clientName&&clientName.addEventListener("change",()=>{const byClient=clientPrice();if(price&&byClient)price.value=byClient;calc()});
-    product&&product.addEventListener("change",()=>{if(price)price.value=clientPrice()||productPrices[product.value]||"";calc()});
+    clientName&&clientName.addEventListener("change",()=>{const p=salePrice();if(price&&p)price.value=p;calc()});
+    product&&product.addEventListener("change",()=>{if(price)price.value=salePrice();syncUnit();calc()});
     costCategory&&costCategory.addEventListener("change",()=>fillCostItems(costCategory,costItem));
     fillCostItems(costCategory,costItem);
-    if(price&&!price.value&&product)price.value=productPrices[product.value]||"";
+    if(price&&!price.value&&product)price.value=salePrice();
+    syncUnit();
     document.querySelectorAll("[data-modal-open]").forEach(btn=>btn.addEventListener("click",()=>{const el=$(btn.dataset.modalOpen);if(el)el.hidden=false}));
     document.querySelectorAll("[data-modal-close]").forEach(btn=>btn.addEventListener("click",()=>btn.closest(".modal").hidden=true));
     document.querySelectorAll(".modal").forEach(modal=>modal.addEventListener("click",e=>{if(e.target===modal&&modal.id!=="noticeModal")modal.hidden=true}));

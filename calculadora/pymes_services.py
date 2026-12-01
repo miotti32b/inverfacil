@@ -475,6 +475,7 @@ def client_rows(business, sales, money, variable_cost_per_unit):
             "name": client.name,
             "active": client.active,
             "current_price": client.current_price,
+            "price_list": client.price_list,
             "latest_price": client.latest_price or ZERO,
             "units": data["units"],
             "total": data["total"],

@@ -358,3 +358,69 @@ class LegacyUrlsTests(TestCase):
         for name in ["pymes_naif", "naif_wallet", "distribuidora_rodriguez", "rodriguez_wallet"]:
             with self.subTest(name=name):
                 self.assertIn(self.client.get(reverse(name), HTTP_HOST="localhost").status_code, (200, 302))
+
+
+class BrandOnboardingTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.brand_url = reverse("pyme_brand", kwargs={"slug": self.business.slug})
+
+    def test_new_business_is_sent_to_wizard_and_outsider_cannot_enter(self):
+        self.business.onboarding_done = False
+        self.business.save()
+        self.login()
+        self.assertRedirects(self.client.get(self.url), self.brand_url, fetch_redirect_response=False)
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(self.brand_url).status_code, 302)
+        self.client.post(self.brand_url, {"action": "productos", "pick": ["Pollo entero"]})
+        self.assertFalse(self.business.products.filter(name="Pollo entero").exists())
+
+    def test_brand_saves_colors_and_validates_logo(self):
+        self.login()
+        colors = {"color_primary": "#C4561A", "color_primary_dark": "#3e2417", "color_accent": "#f2b36b", "color_accent_soft": "#f7ead6"}
+        self.client.post(self.brand_url, {"action": "marca", "logo_data": "data:image/png;base64,iVBORw0KGgo=", **colors})
+        self.business.refresh_from_db()
+        self.assertEqual(self.business.color_primary, "#c4561a")
+        self.assertTrue(self.business.logo_src.startswith("data:image/png"))
+        self.client.post(self.brand_url, {"action": "marca", "logo_data": "javascript:alert(1)", **colors})
+        self.business.refresh_from_db()
+        self.assertTrue(self.business.logo_data.startswith("data:image/png"))
+        self.client.post(self.brand_url, {"action": "marca", **colors, "color_accent": "red"})
+        self.business.refresh_from_db()
+        self.assertEqual(self.business.color_accent, "#f2b36b")
+
+    def test_products_step_activates_creates_and_deactivates(self):
+        self.login()
+        self.client.post(self.brand_url, {"action": "productos", "pick": ["Milanesas de pollo", "Maple de huevos x30"], "custom": "Combo semanal\n"})
+        names = set(self.business.products.filter(active=True).values_list("name", flat=True))
+        self.assertEqual(names, {"Milanesas de pollo", "Maple de huevos x30", "Combo semanal", "envio"})
+        self.assertEqual(self.business.products.get(name="Milanesas de pollo").sale_unit, "kg")
+        self.arabes.refresh_from_db()
+        self.assertFalse(self.arabes.active)  # destildado: se desactiva, no se borra
+
+    def test_prices_step_finishes_onboarding(self):
+        self.business.onboarding_done = False
+        self.business.save()
+        self.login()
+        response = self.client.post(self.brand_url, {
+            "action": "precios", f"p{self.arabes.id}_unit": "kg",
+            f"p{self.arabes.id}_retail": "12.000", f"p{self.arabes.id}_wholesale": "10000",
+        })
+        self.assertRedirects(response, self.url, fetch_redirect_response=False)
+        self.arabes.refresh_from_db()
+        self.business.refresh_from_db()
+        self.assertEqual((self.arabes.sale_unit, self.arabes.suggested_price, self.arabes.wholesale_price), ("kg", D("12000"), D("10000")))
+        self.assertTrue(self.business.onboarding_done)
+
+
+class PriceListTests(PymeFixtureMixin, TestCase):
+    def test_sale_without_price_uses_client_price_list(self):
+        self.arabes.suggested_price = D("12000")
+        self.arabes.wholesale_price = D("9000")
+        self.arabes.save()
+        PymeClient.objects.create(business=self.business, name="Almacen", price_list=PymeClient.WHOLESALE)
+        self.login()
+        self.client.post(self.url, {"action": "sale", "client": "Almacen", "product_id": self.arabes.id, "quantity": "2"})
+        self.client.post(self.url, {"action": "sale", "client": "Vecina", "product_id": self.arabes.id, "quantity": "1"})
+        prices = dict(self.business.sales.values_list("client__name", "unit_price"))
+        self.assertEqual(prices, {"Almacen": D("9000"), "Vecina": D("12000")})

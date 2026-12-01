@@ -5,6 +5,7 @@ La logica de calculo vive en pymes_services.py.
 """
 
 import csv
+import re
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -19,6 +20,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import pymes_assistant
+from . import pymes_catalog
 from . import pymes_services as svc
 from .models import (
     PymeAuditLog,
@@ -56,6 +58,7 @@ def _urls(business):
         "erp": build("erp", "pyme_erp"),
         "wallet": build("wallet", "pyme_wallet"),
         "export": build("export", "pyme_export"),
+        "brand": reverse("pyme_brand", kwargs={"slug": business.slug}),
     }
 
 
@@ -129,8 +132,8 @@ def _sale_values(ctx):
         unit_price = svc.parse_money(ctx.post.get("unit_price"), label="Precio")
     elif client.current_price > 0:
         unit_price = client.current_price
-    elif product and product.suggested_price > 0:
-        unit_price = product.suggested_price
+    elif product and product.price_for(client) > 0:
+        unit_price = product.price_for(client)
     else:
         raise svc.FieldError("Precio: es obligatorio (el cliente no tiene precio cargado).")
     return {
@@ -236,12 +239,22 @@ def _act_product(ctx):
     name = ctx.text("product_name", 120)
     if not name:
         raise svc.FieldError("Nombre del producto: es obligatorio.")
-    price = svc.parse_money(ctx.post.get("suggested_price"), label="Precio sugerido", required=False)
+    price = svc.parse_money(ctx.post.get("suggested_price"), label="Precio minorista", required=False)
+    wholesale = svc.parse_money(ctx.post.get("wholesale_price"), label="Precio mayorista", required=False)
     PymeProduct.objects.create(
         business=ctx.business, code=f"p-{uuid.uuid4().hex[:10]}", name=name,
-        suggested_price=price, counts_as_unit=ctx.checkbox("counts_as_unit"),
+        suggested_price=price, wholesale_price=wholesale, sale_unit=_unit(ctx.post.get("sale_unit")),
+        counts_as_unit=ctx.checkbox("counts_as_unit"),
     )
     return "Producto agregado.", {}
+
+
+def _unit(raw):
+    return raw if raw in dict(PymeProduct.UNIT_CHOICES) else "u"
+
+
+def _price_list(raw, default=PymeClient.RETAIL):
+    return raw if raw in dict(PymeClient.PRICE_LIST_CHOICES) else default
 
 
 def _act_client(ctx):
@@ -251,7 +264,8 @@ def _act_client(ctx):
     price = svc.parse_money(ctx.post.get("current_price"), label="Precio actual", required=False)
     if price > 0:
         client.current_price = price
-        client.save(update_fields=["current_price"])
+    client.price_list = _price_list(ctx.post.get("price_list"), client.price_list)
+    client.save(update_fields=["current_price", "price_list"])
     return "Cliente agregado.", {}
 
 
@@ -259,12 +273,13 @@ def _act_client_update(ctx):
     client = get_object_or_404(PymeClient, pk=ctx.post.get("client_id"), business=ctx.business)
     client.current_price = svc.parse_money(ctx.post.get("current_price"), label="Precio actual", required=False)
     client.active = ctx.checkbox("active")
+    client.price_list = _price_list(ctx.post.get("price_list"), client.price_list)
     new_name = ctx.text("client_name", 120)
     if new_name and new_name != client.name:
         if ctx.business.clients.filter(name__iexact=new_name).exclude(pk=client.pk).exists():
             raise svc.FieldError(f"Ya existe un cliente llamado '{new_name}'.")
         client.name = new_name
-    client.save(update_fields=["current_price", "active", "name"])
+    client.save(update_fields=["current_price", "active", "name", "price_list"])
     return "Cliente actualizado.", {"tab": "clientes"}
 
 
@@ -453,6 +468,8 @@ def pyme_erp(request, slug):
         messages.success(request, message)
         return _redirect_back(urls, request, params)
 
+    if not business.onboarding_done:
+        return redirect(urls["brand"])
     return render(request, "calculadora/pymes_erp.html", _erp_context(request, business, urls, today))
 
 
@@ -529,6 +546,13 @@ def _erp_context(request, business, urls, today):
         "trash": trash[:15],
         "products": products,
         "product_prices_json": svc.product_price_hints(business),
+        "client_lists_json": {
+            name: price_list for name, price_list in business.clients.filter(active=True).values_list("name", "price_list")
+        },
+        "product_lists_json": {
+            str(p.id): {"minorista": str(p.suggested_price) if p.suggested_price else "", "mayorista": str(p.wholesale_price) if p.wholesale_price else "", "unit": p.get_sale_unit_display()}
+            for p in products
+        },
         "client_prices_json": {
             name: str(price) for name, price in business.clients.filter(active=True, current_price__gt=0).values_list("name", "current_price")
         },
@@ -559,3 +583,134 @@ def pyme_export(request, slug):
     for cost in business.costs.select_related("category").order_by("-date", "-created_at"):
         writer.writerow(["costo", cost.date, cost.supplier, cost.category.name, cost.item, "", "", cost.amount, "si" if cost.paid else "no", cost.notes])
     return response
+
+
+# ============================================================
+# Mi marca: asistente de bienvenida (logo + colores, productos, precios)
+# ============================================================
+
+BRAND_STEPS = [("marca", "Logo y colores"), ("productos", "Productos"), ("precios", "Precios")]
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+LOGO_DATA = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$")
+LOGO_MAX_CHARS = 600_000  # ~450 KB; el navegador lo achica a 400 px antes de subirlo.
+COLOR_FIELDS = ("color_primary", "color_primary_dark", "color_accent", "color_accent_soft")
+
+
+def _step_url(urls, step):
+    return f"{urls['brand']}?paso={step}"
+
+
+def _save_brand(request, business):
+    post = request.POST
+    colors = {}
+    for field in COLOR_FIELDS:
+        value = (post.get(field) or "").strip()
+        if not HEX_COLOR.match(value):
+            raise svc.FieldError("Colores: elegi los cuatro colores de la paleta.")
+        colors[field] = value.lower()
+    for field, value in colors.items():
+        setattr(business, field, value)
+    fields = list(COLOR_FIELDS)
+    if post.get("logo_remove") == "1":
+        business.logo_data = ""
+        fields.append("logo_data")
+    elif post.get("logo_data"):
+        logo = post["logo_data"].strip()
+        if len(logo) > LOGO_MAX_CHARS or not LOGO_DATA.match(logo):
+            raise svc.FieldError("Logo: subi una imagen PNG, JPG o WEBP.")
+        business.logo_data = logo
+        fields.append("logo_data")
+    business.save(update_fields=fields)
+
+
+def _save_products(request, business):
+    """Activa lo tildado (creando lo que falte) y desactiva lo destildado. No borra: las ventas viejas quedan."""
+    units = pymes_catalog.lookup()
+    picked = {}
+    for raw in request.POST.getlist("pick"):
+        name = svc.normalize_name(raw)[:120]
+        if name:
+            picked[name.lower()] = (name, units.get(name.lower(), "u"))
+    for line in (request.POST.get("custom") or "").splitlines():
+        name = svc.normalize_name(line)[:120]
+        if name and name.lower() not in picked:
+            picked[name.lower()] = (name, "u")
+    if not picked:
+        raise svc.FieldError("Productos: elegi al menos uno.")
+
+    existing = {product.name.lower(): product for product in business.products.all()}
+    for key, (name, unit) in picked.items():
+        product = existing.get(key)
+        if product is None:
+            PymeProduct.objects.create(business=business, code=f"p-{uuid.uuid4().hex[:10]}", name=name, sale_unit=unit)
+        elif not product.active:
+            product.active = True
+            product.save(update_fields=["active"])
+    for key, product in existing.items():
+        # Los cargos que no son mercaderia (envio) no se listan en el catalogo: no se tocan.
+        if key not in picked and product.active and product.counts_as_unit:
+            product.active = False
+            product.save(update_fields=["active"])
+
+
+def _save_prices(request, business):
+    post = request.POST
+    for product in business.products.filter(active=True):
+        prefix = f"p{product.id}_"
+        if f"{prefix}unit" not in post:
+            continue
+        product.sale_unit = _unit(post.get(f"{prefix}unit"))
+        product.suggested_price = svc.parse_money(post.get(f"{prefix}retail"), label=f"{product.name} minorista", required=False)
+        product.wholesale_price = svc.parse_money(post.get(f"{prefix}wholesale"), label=f"{product.name} mayorista", required=False)
+        product.save(update_fields=["sale_unit", "suggested_price", "wholesale_price"])
+
+
+def pyme_brand(request, slug):
+    business = get_object_or_404(PymeBusiness, slug=slug)
+    urls = _urls(business)
+    if not business.user_can_access(request.user):
+        return redirect(urls["erp"])
+    step_keys = [key for key, _ in BRAND_STEPS]
+    step = request.GET.get("paso") if request.GET.get("paso") in step_keys else "marca"
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        savers = {"marca": _save_brand, "productos": _save_products, "precios": _save_prices}
+        if action not in savers:
+            return redirect(_step_url(urls, step))
+        try:
+            with transaction.atomic():
+                savers[action](request, business)
+        except svc.FieldError as error:
+            messages.error(request, str(error))
+            return redirect(_step_url(urls, action))
+        position = step_keys.index(action)
+        if position + 1 < len(step_keys):
+            messages.success(request, "Guardado.")
+            return redirect(_step_url(urls, step_keys[position + 1]))
+        if not business.onboarding_done:
+            business.onboarding_done = True
+            business.save(update_fields=["onboarding_done"])
+            messages.success(request, "Listo! Tu ERP ya esta configurado. Podes volver a 'Mi marca' cuando quieras.")
+        else:
+            messages.success(request, "Precios actualizados.")
+        return redirect(urls["erp"])
+
+    context = {"business": business, "urls": urls, "steps": BRAND_STEPS, "step": step, "first_time": not business.onboarding_done}
+    if step == "productos":
+        active = {name.lower() for name in business.products.filter(active=True, counts_as_unit=True).values_list("name", flat=True)}
+        catalog_names = pymes_catalog.catalog_names()
+        context["catalog"] = [
+            (group, [{"name": name, "unit": unit, "checked": name.lower() in active} for name, unit in items])
+            for group, items in pymes_catalog.CATALOG
+        ]
+        context["own_products"] = [
+            {"name": product.name, "unit": product.get_sale_unit_display(), "checked": product.active}
+            for product in business.products.filter(counts_as_unit=True).order_by("name")
+            if product.name.lower() not in catalog_names
+        ]
+        context["picked_count"] = len(active)
+    elif step == "precios":
+        context["products"] = business.products.filter(active=True).order_by("-counts_as_unit", "name")
+        context["unit_choices"] = PymeProduct.UNIT_CHOICES
+    return render(request, "calculadora/pymes_brand.html", context)

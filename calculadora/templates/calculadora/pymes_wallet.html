@@ -41,7 +41,7 @@
 {% with sym=money.symbol %}
   <header class="top">
     <div class="top-inner">
-      <a href="{{ urls.erp }}">{% if business.logo %}<img class="brand-logo" src="{% static business.logo %}" alt="{{ business.name }}">{% else %}<span class="brand-mark">{{ business.name }}</span>{% endif %}</a>
+      <a href="{{ urls.erp }}">{% if business.logo_src %}<img class="brand-logo" src="{{ business.logo_src }}" alt="{{ business.name }}">{% else %}<span class="brand-mark">{{ business.name }}</span>{% endif %}</a>
       <div class="top-actions">
         <div class="today">{{ today|date:"d/m/Y" }}</div>
         <a class="btn gold" href="?tab=inicio&anio={{ year }}&mes={{ month }}&moneda={% if money.currency == 'ARS' %}USD{% else %}ARS{% endif %}">{% if money.currency == 'ARS' %}Ver en USD{% else %}Ver en pesos{% endif %}</a>

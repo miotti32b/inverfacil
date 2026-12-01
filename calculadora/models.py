@@ -1317,6 +1317,14 @@ class PymeBusiness(models.Model):
         max_length=200, blank=True, default="",
         help_text="Ruta dentro de static, ej: calculadora/img/dnaif.png. Vacio = logo de texto.",
     )
+    logo_data = models.TextField(
+        blank=True, default="",
+        help_text="Logo subido por el negocio (imagen achicada en el navegador, guardada como data URL). Tiene prioridad sobre 'logo'.",
+    )
+    onboarding_done = models.BooleanField(
+        default=True,
+        help_text="Desmarcado: al entrar se muestra el asistente de bienvenida (logo, colores, productos y precios).",
+    )
     notice_text = models.TextField(blank=True, default="", help_text="Aviso que se muestra al entrar (vacio = sin aviso).")
     notice_link = models.URLField(blank=True, default="")
     members = models.ManyToManyField(
@@ -1333,6 +1341,15 @@ class PymeBusiness(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def logo_src(self):
+        if self.logo_data:
+            return self.logo_data
+        if self.logo:
+            from django.templatetags.static import static
+            return static(self.logo)
+        return ""
 
     def user_can_access(self, user):
         if not user or not user.is_authenticated or not self.active:
@@ -1371,9 +1388,14 @@ class SoftDeleteModel(models.Model):
 
 
 class PymeClient(models.Model):
+    RETAIL = "minorista"
+    WHOLESALE = "mayorista"
+    PRICE_LIST_CHOICES = [(RETAIL, "Minorista"), (WHOLESALE, "Mayorista")]
+
     business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="clients")
     name = models.CharField(max_length=120)
     current_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    price_list = models.CharField(max_length=10, choices=PRICE_LIST_CHOICES, default=RETAIL)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -1393,7 +1415,11 @@ class PymeProduct(models.Model):
     business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="products")
     code = models.CharField(max_length=24)
     name = models.CharField(max_length=120)
-    suggested_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    UNIT_CHOICES = [("u", "unidad"), ("kg", "kg")]
+
+    suggested_price = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Precio minorista.")
+    wholesale_price = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Precio mayorista (0 = usa el minorista).")
+    sale_unit = models.CharField(max_length=3, choices=UNIT_CHOICES, default="u")
     counts_as_unit = models.BooleanField(
         default=True,
         help_text="Desmarcar para cargos que no son mercaderia (ej: envio): no suman docenas/unidades vendidas.",
@@ -1411,6 +1437,12 @@ class PymeProduct(models.Model):
 
     def __str__(self):
         return self.name
+
+    def price_for(self, client=None):
+        """Precio de lista segun el cliente: mayorista si corresponde y esta cargado, si no minorista."""
+        if client is not None and client.price_list == PymeClient.WHOLESALE and self.wholesale_price > 0:
+            return self.wholesale_price
+        return self.suggested_price
 
 
 class PymeCostCategory(models.Model):
