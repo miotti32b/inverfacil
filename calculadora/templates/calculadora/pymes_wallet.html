@@ -35,9 +35,12 @@
     @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes pop{from{transform:scale(1) rotate(-8deg)}to{transform:scale(1.2) rotate(8deg)}}
     @media (max-width:980px){.grid,.grid.even{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr 1fr}}
     @media (max-width:600px){.wrap{padding:12px}.top-inner{padding:10px 12px}.form-grid,.proposal .form-grid{grid-template-columns:1fr}.wide{grid-column:auto}.kpi strong{font-size:20px}.bar-row{grid-template-columns:90px 1fr 90px}.bubble{max-width:92%}}
+    body.readonly form[method=post]:not(.keep),body.readonly form[method="post"]:not(.keep),body.readonly [data-edit-sale],body.readonly [data-edit-cost],body.readonly [data-pay-client],body.readonly .icon-btn,body.readonly [data-modal-open],body.readonly .pa-card-actions{display:none!important}
+    .ro-banner{display:flex;align-items:center;gap:8px;justify-content:center;background:#1f2937;color:#f9fafb;font-weight:800;font-size:13px;padding:8px 12px;text-align:center}
   </style>
 </head>
-<body>
+<body class="{% if not can_edit %}readonly{% endif %}">
+{% if not can_edit %}<div class="ro-banner" role="status">👁 Modo solo lectura: podés ver todo, pero no cargar ni modificar datos.</div>{% endif %}
 {% with sym=money.symbol %}
   <header class="top">
     <div class="top-inner">

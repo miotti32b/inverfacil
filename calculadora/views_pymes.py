@@ -91,6 +91,19 @@ def _authorize(request, business, urls):
     })
 
 
+READONLY_MESSAGE = "Tu usuario es de solo lectura: podés ver todo, pero no cargar, editar ni borrar."
+
+
+def _readonly_block(request, business, redirect_to):
+    """Si es un POST de un usuario de solo lectura, lo rechaza (devuelve la redireccion); si no, None."""
+    if request.method != "POST" or request.POST.get("action") in ("login", "logout"):
+        return None
+    if business.user_can_edit(request.user):
+        return None
+    messages.error(request, READONLY_MESSAGE)
+    return redirect(redirect_to)
+
+
 # ============================================================
 # Altas / bajas / modificaciones
 # ============================================================
@@ -699,6 +712,9 @@ def pyme_erp(request, slug):
     denied = _authorize(request, business, urls)
     if denied:
         return denied
+    blocked = _readonly_block(request, business, urls["erp"])
+    if blocked:
+        return blocked
     today = timezone.localdate()
 
     if request.method == "POST":
@@ -779,6 +795,7 @@ def _erp_context(request, business, urls, today):
         "business": business,
         "urls": urls,
         "is_auth": True,
+        "can_edit": business.user_can_edit(request.user),
         "assistant_data": pymes_assistant.page_data(business, urls),
         "assistant_enabled": pymes_assistant.is_configured(),
         "assistant_page": "erp",
@@ -952,6 +969,9 @@ def pyme_brand(request, slug):
         return redirect(urls["erp"])
     step_keys = [key for key, _ in BRAND_STEPS]
     step = request.GET.get("paso") if request.GET.get("paso") in step_keys else "marca"
+    blocked = _readonly_block(request, business, _step_url(urls, step))
+    if blocked:
+        return blocked
 
     if request.method == "POST":
         action = request.POST.get("action")
@@ -976,7 +996,8 @@ def pyme_brand(request, slug):
             messages.success(request, "Precios actualizados.")
         return redirect(urls["erp"])
 
-    context = {"business": business, "urls": urls, "steps": BRAND_STEPS, "step": step, "first_time": not business.onboarding_done}
+    context = {"business": business, "urls": urls, "steps": BRAND_STEPS, "step": step, "first_time": not business.onboarding_done,
+               "can_edit": business.user_can_edit(request.user)}
     if step == "productos":
         active = {name.lower() for name in business.products.filter(active=True, counts_as_unit=True).values_list("name", flat=True)}
         catalog_names = pymes_catalog.catalog_names()
@@ -1061,6 +1082,9 @@ def pyme_recipe(request, slug, product_id):
         return redirect(urls["erp"])
     product = get_object_or_404(PymeProduct, pk=product_id, business=business, kind=PymeProduct.OWN)
     here = reverse("pyme_recipe", kwargs={"slug": slug, "product_id": product.id})
+    blocked = _readonly_block(request, business, here)
+    if blocked:
+        return blocked
     if request.method == "POST":
         action = request.POST.get("action")
         try:
@@ -1094,6 +1118,7 @@ def pyme_recipe(request, slug, product_id):
         "supplies": business.supplies.filter(active=True).order_by("name"),
         "resale_products": business.products.filter(active=True, kind=PymeProduct.RESALE).order_by("name"),
         "supply_units": PymeSupply.UNIT_CHOICES,
+        "can_edit": business.user_can_edit(request.user),
         "margin": (price - recipe["unit_cost"]) if recipe and not recipe["missing"] and price else None,
         "margin_pct": ((price - recipe["unit_cost"]) / price * 100) if recipe and not recipe["missing"] and price else None,
     })

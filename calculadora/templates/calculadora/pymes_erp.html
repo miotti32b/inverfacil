@@ -56,9 +56,12 @@
     @media (max-width:1060px){.metrics-head{display:grid;grid-template-columns:1fr}.filters{justify-content:flex-start}.grid,.grid.even{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}.quick{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.kpis,.aging{grid-template-columns:1fr 1fr}.insights{grid-template-columns:1fr}}
     @media (max-width:640px){.top-inner{padding:10px 12px}.top-actions .btn{padding:10px 12px}.filters{grid-template-columns:1fr 1fr}.filters .btn{grid-column:1/-1;width:100%}.kpis,.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.wrap{padding:12px}.panel-body{padding:12px}.kpi strong{font-size:21px}.today{font-size:12px}}
     .modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(32,22,17,.42);padding:18px}.modal[hidden]{display:none}.modal-card{width:min(430px,100%);max-height:calc(100vh - 36px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 28px 70px rgba(0,0,0,.28);padding:16px;animation:rise .22s ease both}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.modal-head h2{font-size:17px;margin:0}.modal-close{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer;font-weight:950}.notice-card{width:min(480px,100%);border:2px solid var(--red-dark);background:linear-gradient(180deg,#fff8e2,#fffdf7);padding:20px}.notice-card h2{font-size:18px;margin:0 0 10px;color:var(--red-dark);text-transform:uppercase}.notice-card p{font-size:20px;line-height:1.28;font-weight:950;margin:0 0 16px}.notice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.notice-actions .btn{width:100%}
+    body.readonly form[method=post]:not(.keep),body.readonly form[method="post"]:not(.keep),body.readonly [data-edit-sale],body.readonly [data-edit-cost],body.readonly [data-pay-client],body.readonly .icon-btn,body.readonly [data-modal-open],body.readonly .pa-card-actions,body.readonly .tabs{display:none!important}
+    .ro-banner{display:flex;align-items:center;gap:8px;justify-content:center;background:#1f2937;color:#f9fafb;font-weight:800;font-size:13px;padding:8px 12px;text-align:center}
   </style>
 </head>
-<body>
+<body class="{% if is_auth and not can_edit %}readonly{% endif %}">
+{% if is_auth and not can_edit %}<div class="ro-banner" role="status">👁 Modo solo lectura: podés ver todo, pero no cargar ni modificar datos.</div>{% endif %}
 {% if not is_auth %}
   <main class="login">
     <form class="login-card" method="post">
@@ -83,7 +86,7 @@
         <a class="brand" href="{{ urls.erp }}">{% if business.logo_src %}<img class="brand-logo" src="{{ business.logo_src }}" alt="{{ business.name }}">{% else %}<span class="brand-mark">{{ business.name }}</span>{% endif %}</a>
         <div class="top-actions">
           <div class="today">{{ today|date:"d/m/Y" }}<br>{{ request.user.get_username }}</div>
-          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="logout"><button class="btn gold" type="submit">Salir</button></form>
+          <form class="keep" method="post">{% csrf_token %}<input type="hidden" name="action" value="logout"><button class="btn gold" type="submit">Salir</button></form>
         </div>
       </div>
     </header>
@@ -108,6 +111,7 @@
           <section class="panel">
             <div class="panel-head"><div><h2>Cargar movimiento</h2><p>Venta, compra, costo o producción, guardado directo en base de datos.</p></div></div>
             <div class="panel-body">
+              {% if not can_edit %}<p class="muted" style="margin:0">Tu usuario es de solo lectura: podés recorrer las pestañas, métricas y reportes, pero no cargar movimientos.</p>{% endif %}
               <div class="tabs"><button class="tab active" type="button" data-tab="sale">Venta</button><button class="tab" type="button" data-tab="purchase">Compra</button><button class="tab" type="button" data-tab="cost">Costo</button><button class="tab" type="button" data-tab="production">Producción</button></div>
               <form class="tab-panel" id="sale" method="post">
                 {% csrf_token %}<input type="hidden" name="action" value="order">

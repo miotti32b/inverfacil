@@ -73,9 +73,12 @@
     @media (max-width:820px){.grid2{grid-template-columns:1fr}}
     @media (max-width:600px){.wrap{padding:12px}.step span{display:none}.step{flex:0 0 auto}
       table thead{display:none}table,tbody,tr,td{display:block;width:100%}tr{border-bottom:1px solid var(--line);padding:8px 0}td{border:0;padding:4px 10px}td[data-label]::before{content:attr(data-label);display:block;font-size:10px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}}
+    body.readonly form[method=post]:not(.keep),body.readonly form[method="post"]:not(.keep),body.readonly [data-edit-sale],body.readonly [data-edit-cost],body.readonly [data-pay-client],body.readonly .icon-btn,body.readonly [data-modal-open],body.readonly .pa-card-actions{display:none!important}
+    .ro-banner{display:flex;align-items:center;gap:8px;justify-content:center;background:#1f2937;color:#f9fafb;font-weight:800;font-size:13px;padding:8px 12px;text-align:center}
   </style>
 </head>
-<body>
+<body class="{% if not can_edit %}readonly{% endif %}">
+{% if not can_edit %}<div class="ro-banner" role="status">👁 Modo solo lectura: podés ver todo, pero no cargar ni modificar datos.</div>{% endif %}
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="{{ urls.erp }}" id="topBrand">{% if business.logo_src %}<img class="brand-logo" src="{{ business.logo_src }}" alt="{{ business.name }}">{% else %}<span class="brand-mark">{{ business.name }}</span>{% endif %}<span>Mi marca</span></a>

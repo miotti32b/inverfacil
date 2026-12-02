@@ -37,9 +37,12 @@
     .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
     .missing{color:var(--warn);font-weight:800}
     @media (max-width:820px){.grid{grid-template-columns:1fr}}
+    body.readonly form[method=post]:not(.keep),body.readonly form[method="post"]:not(.keep),body.readonly [data-edit-sale],body.readonly [data-edit-cost],body.readonly [data-pay-client],body.readonly .icon-btn,body.readonly [data-modal-open],body.readonly .pa-card-actions{display:none!important}
+    .ro-banner{display:flex;align-items:center;gap:8px;justify-content:center;background:#1f2937;color:#f9fafb;font-weight:800;font-size:13px;padding:8px 12px;text-align:center}
   </style>
 </head>
-<body>
+<body class="{% if not can_edit %}readonly{% endif %}">
+{% if not can_edit %}<div class="ro-banner" role="status">👁 Modo solo lectura: podés ver todo, pero no cargar ni modificar datos.</div>{% endif %}
   <header class="top"><div class="top-inner">
     <a class="brand" href="{{ urls.erp }}?tab=productos">{% if business.logo_src %}<img src="{{ business.logo_src }}" alt="">{% endif %}<span>Receta</span></a>
     <a class="btn gold small" href="{{ urls.erp }}?tab=productos">Volver a Productos</a>

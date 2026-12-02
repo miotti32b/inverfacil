@@ -228,10 +228,10 @@ class PymeBusinessAdmin(admin.ModelAdmin):
     list_display = ("name", "slug", "unit_plural", "active", "member_list")
     list_filter = ("active",)
     search_fields = ("name", "slug")
-    filter_horizontal = ("members",)
+    filter_horizontal = ("members", "readonly_members")
     readonly_fields = ("created_at",)
     fieldsets = (
-        (None, {"fields": ("name", "slug", "tagline", "active", "onboarding_done", "members")}),
+        (None, {"fields": ("name", "slug", "tagline", "active", "onboarding_done", "members", "readonly_members")}),
         ("Unidad de venta", {"fields": ("unit_singular", "unit_plural", "unit_short")}),
         ("Marca", {"fields": ("logo", "color_primary", "color_primary_dark", "color_accent", "color_accent_soft")}),
         ("Aviso al entrar", {"fields": ("notice_text", "notice_link")}),

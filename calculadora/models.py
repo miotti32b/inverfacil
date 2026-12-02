@@ -1339,6 +1339,10 @@ class PymeBusiness(models.Model):
         settings.AUTH_USER_MODEL, blank=True, related_name="pyme_businesses",
         help_text="Usuarios que pueden entrar a este ERP.",
     )
+    readonly_members = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="pyme_readonly_businesses",
+        help_text="Usuarios de solo lectura: ven todo el ERP pero no pueden cargar, editar ni borrar nada.",
+    )
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -1360,6 +1364,17 @@ class PymeBusiness(models.Model):
         return ""
 
     def user_can_access(self, user):
+        """Puede entrar y ver (miembro, solo lectura o superusuario)."""
+        if not user or not user.is_authenticated or not self.active:
+            return False
+        return (
+            user.is_superuser
+            or self.members.filter(pk=user.pk).exists()
+            or self.readonly_members.filter(pk=user.pk).exists()
+        )
+
+    def user_can_edit(self, user):
+        """Puede cargar, editar y borrar (miembro o superusuario; no los de solo lectura)."""
         if not user or not user.is_authenticated or not self.active:
             return False
         return user.is_superuser or self.members.filter(pk=user.pk).exists()

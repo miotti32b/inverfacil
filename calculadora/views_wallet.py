@@ -365,6 +365,10 @@ def pyme_wallet(request, slug):
         tab = tab if tab in TABS else "inicio"
         return redirect(f"{urls['wallet']}?tab={tab}&anio={year}&mes={month}")
 
+    if request.method == "POST" and not business.user_can_edit(request.user):
+        messages.error(request, "Tu usuario es de solo lectura: podés ver todo, pero no cargar, editar ni borrar.")
+        return back("inicio")
+
     if request.method == "POST":
         action = request.POST.get("action")
         form = _Form(request, business, today)
@@ -431,6 +435,7 @@ def pyme_wallet(request, slug):
 
     return render(request, "calculadora/pymes_wallet.html", {
         "business": business,
+        "can_edit": business.user_can_edit(request.user),
         "urls": urls,
         "today": today,
         "money": money,

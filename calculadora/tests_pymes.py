@@ -684,3 +684,45 @@ class DayBookRenderTests(PymeFixtureMixin, TestCase):
         response = self.client.get(self.url + f"?fecha={yesterday.isoformat()}")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'data-supply-qty="1,2"')
+
+
+class ReadOnlyUserTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.viewer = User.objects.create_user("lectora", password="clave-segura-3")
+        self.business.readonly_members.add(self.viewer)
+
+    def test_readonly_can_login_and_see_but_not_write(self):
+        ok = self.client.post(self.url, {"action": "login", "username": "lectora", "password": "clave-segura-3"})
+        self.assertRedirects(ok, self.url, fetch_redirect_response=False)
+        page = self.client.get(self.url)
+        self.assertContains(page, "Modo solo lectura")
+        self.assertContains(page, 'class="readonly"')
+        response = self.client.post(self.url, {"action": "order", "client": "X", "line_product": [self.arabes.id], "line_qty": ["1"], "line_price": ["100"]}, follow=True)
+        self.assertContains(response, "solo lectura")
+        self.assertFalse(PymeSale.objects.exists())
+        self.client.post(self.url, {"action": "cost", "category_id": self.carne.id, "item": "X", "amount": "100"})
+        self.assertFalse(PymeCost.objects.exists())
+        brand_url = reverse("pyme_brand", kwargs={"slug": self.business.slug})
+        self.client.post(brand_url, {"action": "productos", "pick": ["Pollo entero"]})
+        self.assertFalse(self.business.products.filter(name="Pollo entero").exists())
+        recipe_url = reverse("pyme_recipe", kwargs={"slug": self.business.slug, "product_id": self.arabes.id})
+        self.assertEqual(self.client.get(recipe_url).status_code, 200)
+        self.client.post(recipe_url, {"action": "recipe_save", "recipe_yield": "1"})
+        self.arabes.refresh_from_db()
+        self.assertEqual(self.arabes.recipe_yield, 0)
+        wallet_url = reverse("pyme_wallet", kwargs={"slug": self.business.slug})
+        self.assertEqual(self.client.get(wallet_url).status_code, 200)
+        before = PersonalWalletMovement.objects.count()
+        self.client.post(wallet_url, {"action": "expense", "amount": "100", "description": "x"})
+        self.assertEqual(PersonalWalletMovement.objects.count(), before)
+        # salir sigue funcionando
+        self.client.post(self.url, {"action": "logout"})
+        self.assertContains(self.client.get(self.url), 'value="login"')
+
+    def test_members_still_edit_and_readonly_is_per_business(self):
+        self.login()
+        self.assertNotContains(self.client.get(self.url), "Modo solo lectura")
+        self.assertTrue(self.business.user_can_edit(self.user))
+        self.assertFalse(self.business.user_can_edit(self.viewer))
+        self.assertFalse(self.other.user_can_access(self.viewer))
