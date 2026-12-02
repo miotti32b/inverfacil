@@ -125,7 +125,7 @@ def parse_day(value, *, today, label="Fecha"):
     if parsed < MIN_DATE:
         raise FieldError(f"{label}: {parsed:%d/%m/%Y} es demasiado vieja.")
     if parsed > today + timedelta(days=MAX_FUTURE_DAYS):
-        raise FieldError(f"{label}: {parsed:%d/%m/%Y} esta a mas de {MAX_FUTURE_DAYS} dias en el futuro.")
+        raise FieldError(f"{label}: {parsed:%d/%m/%Y} está a más de {MAX_FUTURE_DAYS} días en el futuro.")
     return parsed
 
 
@@ -238,10 +238,10 @@ def resolve_period(params, *, today, reference_day):
 
     key = params.get("rango", "6m")
     if key == "12m":
-        return Period(key="12m", start=add_months(month_start(today), -11), end=today, label="Ultimos 12 meses")
+        return Period(key="12m", start=add_months(month_start(today), -11), end=today, label="Últimos 12 meses")
     if key == "ytd":
         return Period(key="ytd", start=date(today.year, 1, 1), end=today, label=f"Año actual {today.year}")
-    return Period(key="6m", start=add_months(month_start(today), -5), end=today, label="Ultimos 6 meses")
+    return Period(key="6m", start=add_months(month_start(today), -5), end=today, label="Últimos 6 meses")
 
 
 # ============================================================
@@ -695,7 +695,7 @@ def normalize_phone(raw):
                 digits = digits[:area_len] + digits[area_len + 2:]
                 break
     if len(digits) != 10:
-        raise FieldError("Telefono: cargalo con codigo de area, ej: 351 6123456 (10 numeros, sin 0 ni 15).")
+        raise FieldError("Teléfono: cargalo con código de área, ej: 351 6123456 (10 números, sin 0 ni 15).")
     return "549" + digits
 
 
@@ -725,23 +725,23 @@ def first_name(name):
 
 
 def collection_message(business, client_name, balance):
-    text = f"Hola {first_name(client_name)}! Te escribimos de {business.name}. Te recordamos que tenes un saldo pendiente de {money_text(balance)}."
+    text = f"¡Hola {first_name(client_name)}! Te escribimos de {business.name}. Te recordamos que tenés un saldo pendiente de {money_text(balance)}."
     if business.wa_payment_info.strip():
         text += f"\n\n{business.wa_payment_info.strip()}"
-    return text + "\n\nMuchas gracias!"
+    return text + "\n\n¡Muchas gracias!"
 
 
 def offer_message(business, client_name):
     body = business.wa_offer_message.strip()
     if not body:
         return ""
-    return f"Hola {first_name(client_name)}! Te escribimos de {business.name}.\n\n{body}"
+    return f"¡Hola {first_name(client_name)}! Te escribimos de {business.name}.\n\n{body}"
 
 
 def order_message(business, order, total):
     return (
-        f"Hola {first_name(order.client.name)}! Te paso el comprobante de tu pedido N° {order.number} "
-        f"de {business.name} por {money_text(total)}. Muchas gracias por tu compra!"
+        f"¡Hola {first_name(order.client.name)}! Te paso el comprobante de tu pedido N° {order.number} "
+        f"de {business.name} por {money_text(total)}. ¡Muchas gracias por tu compra!"
     )
 
 

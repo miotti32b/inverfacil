@@ -478,7 +478,7 @@ def is_configured():
 def _client():
     api_key = os.environ.get("OPENAI_API_KEY") or getattr(settings, "OPENAI_API_KEY", None)
     if not api_key:
-        raise AssistantUnavailable("El asistente no esta configurado (falta OPENAI_API_KEY).")
+        raise AssistantUnavailable("El asistente no está configurado (falta OPENAI_API_KEY).")
     from openai import OpenAI
 
     return OpenAI(api_key=api_key, timeout=40)
@@ -544,4 +544,4 @@ def chat(business, message, history=None, client=None, today=None, user=None, pa
                 logger.exception("Fallo la herramienta %s del asistente", name)
                 result = {"error": "no se pudo obtener ese dato"}
             messages.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(result, default=_json_default, ensure_ascii=False)})
-    return {"reply": "Te prepare lo que pude; revisa las tarjetas." if proposals else "No llegue a una respuesta, proba de nuevo.", "proposals": proposals, "feedback_saved": ctx.feedback_saved}
+    return {"reply": "Te preparé lo que pude; revisá las tarjetas." if proposals else "No llegué a una respuesta, probá de nuevo.", "proposals": proposals, "feedback_saved": ctx.feedback_saved}

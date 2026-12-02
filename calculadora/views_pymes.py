@@ -128,7 +128,7 @@ def _sale_values(ctx):
     if product_id:
         product = get_object_or_404(PymeProduct, pk=product_id, business=business)
     elif business.products.filter(active=True).exists():
-        raise svc.FieldError("Producto: elegi un producto.")
+        raise svc.FieldError("Producto: elegí un producto.")
     client = _client_for(ctx, ctx.post.get("client"))
     quantity = svc.parse_quantity(ctx.post.get("quantity"), label=f"Cantidad ({business.unit_plural})")
     if str(ctx.post.get("unit_price") or "").strip():
@@ -208,7 +208,7 @@ def _order_lines(ctx, client):
         product_id = products[index] if index < len(products) else ""
         product = get_object_or_404(PymeProduct, pk=product_id, business=business) if product_id else None
         if product is None and business.products.filter(active=True).exists():
-            raise svc.FieldError(f"Producto {index + 1}: elegi un producto.")
+            raise svc.FieldError(f"Producto {index + 1}: elegí un producto.")
         label = product.name if product else f"linea {index + 1}"
         quantity = svc.parse_quantity(raw_qty, label=f"Cantidad de {label}")
         raw_price = prices[index] if index < len(prices) else ""
@@ -222,7 +222,7 @@ def _order_lines(ctx, client):
             raise svc.FieldError(f"Precio de {label}: es obligatorio (no tiene precio cargado).")
         lines.append((product, quantity, unit_price))
     if not lines:
-        raise svc.FieldError("Pedido: carga al menos un producto con su cantidad.")
+        raise svc.FieldError("Pedido: cargá al menos un producto con su cantidad.")
     return lines
 
 
@@ -484,14 +484,14 @@ def _act_supply(ctx):
     unit = ctx.post.get("unit") if ctx.post.get("unit") in dict(PymeSupply.UNIT_CHOICES) else "kg"
     PymeSupply.objects.create(
         business=ctx.business, name=name, unit=unit,
-        min_stock=svc.parse_quantity(ctx.post.get("min_stock") or "0", label="Stock minimo", allow_zero=True),
+        min_stock=svc.parse_quantity(ctx.post.get("min_stock") or "0", label="Stock mínimo", allow_zero=True),
     )
     return f"Insumo {name} agregado.", {"tab": "insumos"}
 
 
 def _act_supply_update(ctx):
     supply = get_object_or_404(PymeSupply, pk=ctx.post.get("supply_id"), business=ctx.business)
-    supply.min_stock = svc.parse_quantity(ctx.post.get("min_stock") or "0", label="Stock minimo", allow_zero=True)
+    supply.min_stock = svc.parse_quantity(ctx.post.get("min_stock") or "0", label="Stock mínimo", allow_zero=True)
     supply.active = ctx.checkbox("active")
     supply.save(update_fields=["min_stock", "active"])
     return f"{supply.name} actualizado.", {"tab": "insumos"}
@@ -510,7 +510,7 @@ def _act_stock(ctx):
     elif kind in (PymeStockMovement.IN, PymeStockMovement.OUT):
         quantity = svc.parse_quantity(ctx.post.get("quantity"), label="Cantidad")
     else:
-        raise svc.FieldError("Tipo de movimiento invalido.")
+        raise svc.FieldError("Tipo de movimiento inválido.")
     movement = PymeStockMovement.objects.create(
         business=ctx.business, supply=supply, date=day, kind=kind, quantity=quantity,
         notes=ctx.text("notes"), created_by=ctx.user,
@@ -778,7 +778,7 @@ def _save_brand(request, business):
     for field in COLOR_FIELDS:
         value = (post.get(field) or "").strip()
         if not HEX_COLOR.match(value):
-            raise svc.FieldError("Colores: elegi los cuatro colores de la paleta.")
+            raise svc.FieldError("Colores: elegí los cuatro colores de la paleta.")
         colors[field] = value.lower()
     for field, value in colors.items():
         setattr(business, field, value)
@@ -789,7 +789,7 @@ def _save_brand(request, business):
     elif post.get("logo_data"):
         logo = post["logo_data"].strip()
         if len(logo) > LOGO_MAX_CHARS or not LOGO_DATA.match(logo):
-            raise svc.FieldError("Logo: subi una imagen PNG, JPG o WEBP.")
+            raise svc.FieldError("Logo: subí una imagen PNG, JPG o WEBP.")
         business.logo_data = logo
         fields.append("logo_data")
     business.save(update_fields=fields)
@@ -809,7 +809,7 @@ def _save_products(request, business):
         if name and name.lower() not in picked:
             picked[name.lower()] = (name, "u")
     if not picked:
-        raise svc.FieldError("Productos: elegi al menos uno.")
+        raise svc.FieldError("Productos: elegí al menos uno.")
 
     existing = {product.name.lower(): product for product in business.products.all()}
     for key, (name, unit) in picked.items():
@@ -868,7 +868,7 @@ def pyme_brand(request, slug):
         if not business.onboarding_done:
             business.onboarding_done = True
             business.save(update_fields=["onboarding_done"])
-            messages.success(request, "Listo! Tu ERP ya esta configurado. Podes volver a 'Mi marca' cuando quieras.")
+            messages.success(request, "¡Listo! Tu ERP ya está configurado. Podés volver a 'Mi marca' cuando quieras.")
         else:
             messages.success(request, "Precios actualizados.")
         return redirect(urls["erp"])

@@ -52,7 +52,7 @@
       {% else %}
       <div class="biz-logo"><strong>{{ business.name }}</strong><span>{{ business.tagline }}</span></div>
       {% endif %}
-      <p class="muted">Carga diaria de ventas, costos y metricas del negocio.</p>
+      <p class="muted">Carga diaria de ventas, costos y métricas del negocio.</p>
       {% if login_error %}<div class="error">{{ login_error }}</div>{% endif %}
       <label class="field"><span>Usuario</span><input name="username" autocomplete="username" autofocus required></label>
       <label class="field"><span>Contraseña</span><input name="password" type="password" autocomplete="current-password" required></label>
@@ -77,7 +77,7 @@
       {% if low_supplies %}<div class="alert">Stock bajo: {% for row in low_supplies %}{{ row.supply.name }} ({{ row.stock|qty }} {{ row.supply.unit }}){% if not forloop.last %}, {% endif %}{% endfor %}. <a href="?tab=insumos"><u>Ver insumos</u></a></div>{% endif %}
       <nav class="app-tabs">
         <button class="app-tab active" type="button" data-section="carga">Carga diaria</button>
-        <button class="app-tab" type="button" data-section="metricas">Metricas</button>
+        <button class="app-tab" type="button" data-section="metricas">Métricas</button>
         <button class="app-tab" type="button" data-section="clientes">Clientes</button>
         <button class="app-tab" type="button" data-section="productos">Productos</button>
         <button class="app-tab" type="button" data-section="cuenta">Cuenta corriente{% if receivables %}<span class="badge">{{ receivables|length }}</span>{% endif %}</button>
@@ -142,11 +142,11 @@
             </div>
           </section>
           <aside class="panel">
-            <div class="panel-head"><div><h2>Resumen rapido</h2><p>Ultimas cargas</p></div></div>
+            <div class="panel-head"><div><h2>Resumen rápido</h2><p>Últimas cargas</p></div></div>
             <div class="panel-body quick">
-              {% if recent_orders %}<div style="grid-column:1/-1"><h3>Ultimos pedidos</h3><div class="mini-list">{% for order in recent_orders %}<div class="mini"><div><strong>N° {{ order.number }} · {{ order.client.name }}</strong><br><span>{{ order.date|date:"d/m" }} - {{ order.total|ars }}{% if not order.paid %} - a cobrar{% endif %}</span></div><div class="mini-actions"><a class="mini-btn" href="{% url 'pyme_order' business.slug order.id %}" title="Ver comprobante">Ver</a><form method="post" onsubmit="return confirm('Enviar el pedido N° {{ order.number }} y sus ventas a la papelera?')">{% csrf_token %}<input type="hidden" name="action" value="order_delete"><input type="hidden" name="order_id" value="{{ order.id }}"><button class="mini-btn danger" type="submit" title="Borrar pedido">X</button></form></div></div>{% endfor %}</div></div>{% endif %}
-              <div><h3>Ultimas ventas</h3><div class="mini-list">{% for sale in recent_sales %}<div class="mini"><div><strong>{{ sale.client.name }}</strong><br><span>{{ sale.date|date:"d/m" }} - {{ sale.product_name }} - {{ sale.total|ars }}</span></div><div class="mini-actions">{% include "calculadora/_pymes_sale_actions.html" %}</div></div>{% empty %}<p class="muted">Sin ventas cargadas.</p>{% endfor %}</div></div>
-              <div><h3>Ultimos costos</h3><div class="mini-list">{% for cost in recent_costs %}<div class="mini"><div><strong>{{ cost.item }}</strong><br><span>{{ cost.date|date:"d/m" }} - {{ cost.category.name }} - {{ cost.amount|ars }}</span></div><div class="mini-actions">{% include "calculadora/_pymes_cost_actions.html" %}</div></div>{% empty %}<p class="muted">Sin costos cargados.</p>{% endfor %}</div></div>
+              {% if recent_orders %}<div style="grid-column:1/-1"><h3>Últimos pedidos</h3><div class="mini-list">{% for order in recent_orders %}<div class="mini"><div><strong>N° {{ order.number }} · {{ order.client.name }}</strong><br><span>{{ order.date|date:"d/m" }} - {{ order.total|ars }}{% if not order.paid %} - a cobrar{% endif %}</span></div><div class="mini-actions"><a class="mini-btn" href="{% url 'pyme_order' business.slug order.id %}" title="Ver comprobante">Ver</a><form method="post" onsubmit="return confirm('Enviar el pedido N° {{ order.number }} y sus ventas a la papelera?')">{% csrf_token %}<input type="hidden" name="action" value="order_delete"><input type="hidden" name="order_id" value="{{ order.id }}"><button class="mini-btn danger" type="submit" title="Borrar pedido">X</button></form></div></div>{% endfor %}</div></div>{% endif %}
+              <div><h3>Últimas ventas</h3><div class="mini-list">{% for sale in recent_sales %}<div class="mini"><div><strong>{{ sale.client.name }}</strong><br><span>{{ sale.date|date:"d/m" }} - {{ sale.product_name }} - {{ sale.total|ars }}</span></div><div class="mini-actions">{% include "calculadora/_pymes_sale_actions.html" %}</div></div>{% empty %}<p class="muted">Sin ventas cargadas.</p>{% endfor %}</div></div>
+              <div><h3>Últimos costos</h3><div class="mini-list">{% for cost in recent_costs %}<div class="mini"><div><strong>{{ cost.item }}</strong><br><span>{{ cost.date|date:"d/m" }} - {{ cost.category.name }} - {{ cost.amount|ars }}</span></div><div class="mini-actions">{% include "calculadora/_pymes_cost_actions.html" %}</div></div>{% empty %}<p class="muted">Sin costos cargados.</p>{% endfor %}</div></div>
             </div>
           </aside>
         </div>
@@ -167,7 +167,7 @@
         </section>
         {% if trash %}
         <section class="panel" style="margin-top:14px">
-          <div class="panel-head"><div><h2>Papelera</h2><p>Lo borrado en los ultimos 30 dias. Se puede restaurar.</p></div></div>
+          <div class="panel-head"><div><h2>Papelera</h2><p>Lo borrado en los últimos 30 días. Se puede restaurar.</p></div></div>
           <div class="panel-body"><div class="mini-list">
             {% for row in trash %}<div class="mini"><div><strong>{% if row.kind == "sale" %}Venta · {{ row.obj.client.name }} · {{ row.obj.total|ars }}{% elif row.kind == "cost" %}Costo · {{ row.obj.item }} · {{ row.obj.amount|ars }}{% elif row.kind == "payment" %}Cobro · {{ row.obj.client.name }} · {{ row.obj.amount|ars }}{% else %}Stock · {{ row.obj.supply.name }} · {{ row.obj.quantity|qty }}{% endif %}</strong><br><span>Del {{ row.obj.date|date:"d/m/Y" }} · borrado {{ row.deleted_at|date:"d/m H:i" }}</span></div><form method="post">{% csrf_token %}<input type="hidden" name="action" value="restore"><input type="hidden" name="kind" value="{{ row.kind }}"><input type="hidden" name="object_id" value="{{ row.obj.id }}"><button class="mini-btn ok" type="submit">Restaurar</button></form></div>{% endfor %}
           </div></div>
@@ -180,7 +180,7 @@
         <section class="metrics">
           <div class="metrics-head">
             <div>
-              <h1>Metricas del negocio</h1>
+              <h1>Métricas del negocio</h1>
               <p>{{ period.label }} · comparado con {{ previous_period.label }}</p>
               <div class="range-tabs" style="justify-content:flex-start;margin-top:8px">
                 <a class="range-tab {% if money.currency == 'ARS' %}active{% endif %}" href="?tab=metricas&rango={{ period.key }}&moneda=ARS">Pesos</a>
@@ -201,8 +201,8 @@
             </form>
             </div>
           </div>
-          {% if money.missing_rates %}<div class="alert" style="margin:14px 14px 0">No hay cotizaciones del dolar blue cargadas: se muestran pesos. Correr <code>python manage.py sync_blue_dollar</code>.</div>{% endif %}
-          {% if money.currency == 'USD' %}<p class="muted" style="margin:12px 14px 0;font-size:13px">Cada venta y costo se convierte con el dolar blue (venta) del dia en que se cargo.</p>{% endif %}
+          {% if money.missing_rates %}<div class="alert" style="margin:14px 14px 0">No hay cotizaciones del dólar blue cargadas: se muestran pesos. Correr <code>python manage.py sync_blue_dollar</code>.</div>{% endif %}
+          {% if money.currency == 'USD' %}<p class="muted" style="margin:12px 14px 0;font-size:13px">Cada venta y costo se convierte con el dólar blue (venta) del dia en que se cargo.</p>{% endif %}
           <div class="kpis">
             {% with c=compare.sales %}<div class="kpi sales"><span>Ventas</span><strong>{{ totals.sales|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior · {{ totals.sale_count|whole }} ventas</small></div>{% endwith %}
             {% with c=compare.costs %}<div class="kpi costs"><span>Costos</span><strong>{{ totals.costs|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior · {{ totals.cost_count|whole }} mov.</small></div>{% endwith %}
@@ -214,21 +214,21 @@
             {% else %}
             {% with c=compare.units %}<div class="kpi"><span>{{ business.unit_plural|capfirst }} vendidas</span><strong>{{ totals.units|qty }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior</small></div>{% endwith %}
             {% with c=compare.avg_price_per_unit %}<div class="kpi"><span>Precio promedio por {{ business.unit_singular }}</span><strong>{{ totals.avg_price_per_unit|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior</small></div>{% endwith %}
-            <div class="kpi"><span>Costo variable por {{ business.unit_singular }}</span><strong>{{ totals.variable_cost_per_unit|money:sym }}</strong><small>Insumos y lo que crece con la produccion</small></div>
+            <div class="kpi"><span>Costo variable por {{ business.unit_singular }}</span><strong>{{ totals.variable_cost_per_unit|money:sym }}</strong><small>Insumos y lo que crece con la producción</small></div>
             {% endif %}
-            {% with c=compare.contribution %}<div class="kpi"><span>Contribucion</span><strong>{{ totals.contribution|money:sym }}</strong><small>Ventas - costos variables ({{ totals.contribution_percent|whole }}%) · <b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b></small></div>{% endwith %}
+            {% with c=compare.contribution %}<div class="kpi"><span>Contribución</span><strong>{{ totals.contribution|money:sym }}</strong><small>Ventas - costos variables ({{ totals.contribution_percent|whole }}%) · <b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b></small></div>{% endwith %}
             <div class="kpi"><span>Costos fijos</span><strong>{{ totals.fixed_costs|money:sym }}</strong><small>{% if mixed_units %}{% if totals.break_even_sales %}Equilibrio: vender {{ totals.break_even_sales|money:sym }}{% else %}Sin punto de equilibrio calculable{% endif %}{% elif totals.break_even_units %}Equilibrio: {{ totals.break_even_units|whole }} {{ unit }} ({{ totals.break_even_sales|money:sym }}){% else %}Sin punto de equilibrio calculable{% endif %}</small></div>
           </div>
           <div class="insights">
             <div class="insight"><span>Producto principal</span><strong>{% if charts.top_product %}{{ charts.top_product.name }} · {{ charts.top_product.total|money:sym }}{% else %}Sin datos{% endif %}</strong></div>
             <div class="insight"><span>Cliente principal</span><strong>{% if charts.top_client %}{{ charts.top_client.name }} · {{ charts.top_client.total|money:sym }}{% else %}Sin datos{% endif %}</strong></div>
-            <div class="insight"><span>A cobrar (ventas del periodo)</span><strong>{{ totals.unpaid|money:sym }}</strong><small>Detalle en Cuenta corriente</small></div>
+            <div class="insight"><span>A cobrar (ventas del período)</span><strong>{{ totals.unpaid|money:sym }}</strong><small>Detalle en Cuenta corriente</small></div>
           </div>
           <div class="charts">
             <div class="chart main viz">
               <div class="viz-head"><h3>Ventas, costos y resultado por mes</h3><button class="mini-btn" type="button" data-table-toggle="monthlyTable" aria-expanded="false">Ver tabla</button></div>
               <div class="viz-legend" aria-hidden="true"><span><i class="key s1"></i>Ventas</span><span><i class="key s2"></i>Costos</span><span><i class="key line s3"></i>Resultado (ventas − costos)</span></div>
-              {% if charts.monthly_json %}<div class="mchart" id="monthlyChart" role="group" aria-label="Ventas, costos y resultado por mes. Detalle en Ver tabla."></div>{% else %}<p class="muted">Sin datos en el periodo.</p>{% endif %}
+              {% if charts.monthly_json %}<div class="mchart" id="monthlyChart" role="group" aria-label="Ventas, costos y resultado por mes. Detalle en Ver tabla."></div>{% else %}<p class="muted">Sin datos en el período.</p>{% endif %}
               <div class="sheet viz-table" id="monthlyTable" hidden><table><thead><tr><th>Mes</th><th class="right">Ventas</th><th class="right">Costos</th><th class="right">Resultado</th></tr></thead><tbody>{% for row in charts.monthly_rows %}<tr><td>{{ row.long_label }}</td><td class="right">{{ row.sales|money:sym }}</td><td class="right">{{ row.costs|money:sym }}</td><td class="right">{{ row.result|money:sym }}</td></tr>{% endfor %}</tbody></table></div>
             </div>
             {% if product_chart_json %}<div class="chart main viz">
@@ -237,8 +237,8 @@
               <div class="pbars" id="productChart"></div>
             </div>{% endif %}
             <div class="chart viz"><h3>Ventas por dia</h3><div class="bar-list">{% for row in charts.daily_rows %}<div class="bar-row sales-day"><span>{{ row.label }}</span><div class="bar-track"><i style="--w:{{ row.sales_percent }}%;width:{{ row.sales_percent }}%"></i></div><strong>{{ row.sales|money:sym }}</strong>{% if not mixed_units %}<strong>{{ row.units|qty }} {{ unit }}</strong>{% endif %}</div>{% empty %}<p class="muted">Sin ventas.</p>{% endfor %}{% if charts.daily_rows %}<div class="bar-row sales-day bar-summary"><span>Prom.</span><div></div><strong>{{ charts.daily_average.sales|money:sym }}</strong>{% if not mixed_units %}<strong>{{ charts.daily_average.units|qty }} {{ unit }}</strong>{% endif %}</div>{% endif %}</div></div>
-            <div class="chart viz"><h3>Costos por rubro</h3><div class="bar-list">{% for row in charts.cost_bars %}<div class="bar-row cost-metric"><span>{{ row.category }}</span><div class="bar-track cost"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%"></i></div><strong>{{ row.total|money:sym }}</strong><form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.category_id }}"><input type="hidden" name="return_tab" value="metricas"><button class="mini-btn" type="submit" title="Ocultar rubro del grafico">X</button></form></div>{% empty %}<p class="muted">Sin costos.</p>{% endfor %}</div>{% if charts.hidden_cost_categories %}<div class="hidden-cats">{% for row in charts.hidden_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.id }}"><input type="hidden" name="return_tab" value="metricas"><button type="submit">Mostrar {{ row.name }}</button></form>{% endfor %}</div>{% endif %}</div>
-            <div class="chart main"><h3>Rubros: fijo o variable (toca para cambiar)</h3><div class="cat-list">{% for category in all_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_type_toggle"><input type="hidden" name="category_id" value="{{ category.id }}"><input type="hidden" name="return_tab" value="metricas"><button class="cat-chip {{ category.cost_type }}" type="submit" title="Cambiar a {% if category.cost_type == 'fixed' %}variable{% else %}fijo{% endif %}">{{ category.name }} · {% if category.cost_type == 'fixed' %}Fijo{% else %}Variable{% endif %}</button></form>{% endfor %}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Variable = sube si producis mas (carne, harina, cajas). Fijo = se paga igual (sueldos, alquiler). Define la contribucion por cliente y el punto de equilibrio.</p></div>
+            <div class="chart viz"><h3>Costos por rubro</h3><div class="bar-list">{% for row in charts.cost_bars %}<div class="bar-row cost-metric"><span>{{ row.category }}</span><div class="bar-track cost"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%"></i></div><strong>{{ row.total|money:sym }}</strong><form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.category_id }}"><input type="hidden" name="return_tab" value="metricas"><button class="mini-btn" type="submit" title="Ocultar rubro del gráfico">X</button></form></div>{% empty %}<p class="muted">Sin costos.</p>{% endfor %}</div>{% if charts.hidden_cost_categories %}<div class="hidden-cats">{% for row in charts.hidden_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.id }}"><input type="hidden" name="return_tab" value="metricas"><button type="submit">Mostrar {{ row.name }}</button></form>{% endfor %}</div>{% endif %}</div>
+            <div class="chart main"><h3>Rubros: fijo o variable (tocá para cambiar)</h3><div class="cat-list">{% for category in all_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_type_toggle"><input type="hidden" name="category_id" value="{{ category.id }}"><input type="hidden" name="return_tab" value="metricas"><button class="cat-chip {{ category.cost_type }}" type="submit" title="Cambiar a {% if category.cost_type == 'fixed' %}variable{% else %}fijo{% endif %}">{{ category.name }} · {% if category.cost_type == 'fixed' %}Fijo{% else %}Variable{% endif %}</button></form>{% endfor %}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Variable = sube si producís más (carne, harina, cajas). Fijo = se paga igual (sueldos, alquiler). Define la contribución por cliente y el punto de equilibrio.</p></div>
           </div>
         </section>
       </section>
@@ -252,7 +252,7 @@
           <div class="panel-body">
             <div class="sheet">
               <table>
-                <thead><tr><th>Cliente</th><th class="right">{{ business.unit_plural|capfirst }}</th><th class="right">Monto</th><th class="right" title="Ventas menos costo variable de lo que compro">Contribucion</th><th class="right">Precio prom.</th><th class="right">Precio actual</th><th>Lista</th><th>WhatsApp</th><th>Activo</th></tr></thead>
+                <thead><tr><th>Cliente</th><th class="right">{{ business.unit_plural|capfirst }}</th><th class="right">Monto</th><th class="right" title="Ventas menos costo variable de lo que compro">Contribución</th><th class="right">Precio prom.</th><th class="right">Precio actual</th><th>Lista</th><th>WhatsApp</th><th>Activo</th></tr></thead>
                 <tbody>
                   {% for client in clients %}
                   <tr>
@@ -299,8 +299,8 @@
             </div>
             <form class="wa-settings" method="post">
               {% csrf_token %}<input type="hidden" name="action" value="wa_settings">
-              <label class="field"><span>Como te pagan (va en el mensaje de cobranza)</span><textarea name="wa_payment_info" placeholder="Ej: Podes transferir al alias caseritas.agus (Agustina ...) o pagar en efectivo en la proxima entrega.">{{ business.wa_payment_info }}</textarea></label>
-              <label class="field"><span>Mensaje de ofertas (boton "Ofertas" de cada cliente)</span><textarea name="wa_offer_message" placeholder="Ej: Esta semana: 2 kg de pata muslo + 1 maple a $15.000. Pedilo respondiendo este mensaje!">{{ business.wa_offer_message }}</textarea></label>
+              <label class="field"><span>Cómo te pagan (va en el mensaje de cobranza)</span><textarea name="wa_payment_info" placeholder="Ej: Podés transferir al alias caseritas.agus (Agustina ...) o pagar en efectivo en la próxima entrega.">{{ business.wa_payment_info }}</textarea></label>
+              <label class="field"><span>Mensaje de ofertas (botón "Ofertas" de cada cliente)</span><textarea name="wa_offer_message" placeholder="Ej: Esta semana: 2 kg de pata muslo + 1 maple a $15.000. Pedilo respondiendo este mensaje!">{{ business.wa_offer_message }}</textarea></label>
               <div style="grid-column:1/-1"><button class="btn primary" type="submit">Guardar mensajes de WhatsApp</button></div>
             </form>
           </div>
@@ -310,7 +310,7 @@
       {# ================= PRODUCTOS ================= #}
       <section class="app-section" id="productos" hidden>
         <section class="metrics">
-          <div class="metrics-head"><div><h1>Productos: stock y margen</h1><p>{{ period.label }} · en pesos. Costo promedio = compras de los ultimos 90 dias. El stock de reventa es compras − ventas ± ajustes.</p></div><div><a class="btn" href="{{ urls.brand }}?paso=precios">Editar precios</a></div></div>
+          <div class="metrics-head"><div><h1>Productos: stock y margen</h1><p>{{ period.label }} · en pesos. Costo promedio = compras de los últimos 90 días. El stock de reventa es compras − ventas ± ajustes.</p></div><div><a class="btn" href="{{ urls.brand }}?paso=precios">Editar precios</a></div></div>
           <div class="panel-body">
             <div class="sheet">
               <table>
@@ -325,7 +325,7 @@
                         <select name="kind" onchange="this.form.submit()" aria-label="Tipo de {{ row.product.name }}">{% for value, label in kind_choices %}<option value="{{ value }}" {% if row.product.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
                       </form>
                     </td>
-                    <td class="right">{% if row.resale %}{% if row.stock < 0 %}<span class="num-bad" title="Se vendio mas de lo que se cargo como comprado">{{ row.stock|qty }} {{ row.unit }}</span>{% else %}{{ row.stock|qty }} {{ row.unit }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="right">{% if row.resale %}{% if row.stock < 0 %}<span class="num-bad" title="Se vendió más de lo que se cargó como comprado">{{ row.stock|qty }} {{ row.unit }}</span>{% else %}{{ row.stock|qty }} {{ row.unit }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
                     <td class="right">{% if row.avg_cost is not None %}{{ row.avg_cost|ars }}/{{ row.unit }}{% elif row.resale %}<span class="num-warn" title="Carga una compra de este producto en Costo">sin compras</span>{% else %}<span class="muted" title="Se calcula con la receta (proximamente)">receta</span>{% endif %}</td>
                     <td class="right">{% if row.avg_price is not None %}{{ row.avg_price|ars }}{% else %}<span class="muted">—</span>{% endif %}</td>
                     <td class="right">{% if row.unit_margin is not None %}<span class="{% if row.unit_margin < 0 %}num-bad{% else %}num-ok{% endif %}">{{ row.unit_margin|ars }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
@@ -334,18 +334,18 @@
                     <td class="right">{% if row.gross_profit is not None %}<strong>{{ row.gross_profit|ars }}</strong>{% else %}{{ row.sales|ars }} <span class="muted">vendido</span>{% endif %}</td>
                   </tr>
                   {% empty %}
-                  <tr><td colspan="9">Todavia no hay productos. <a href="{{ urls.brand }}?paso=productos"><u>Elegilos aca</u></a>.</td></tr>
+                  <tr><td colspan="9">Todavia no hay productos. <a href="{{ urls.brand }}?paso=productos"><u>Elegilos acá</u></a>.</td></tr>
                   {% endfor %}
                 </tbody>
               </table>
             </div>
-            <p class="muted" style="margin:10px 0 0;font-size:13px">Para que un producto de reventa tenga stock y margen, carga su compra en <b>Carga diaria → Costo</b> y elegi el producto en "Compra de producto de reventa".</p>
+            <p class="muted" style="margin:10px 0 0;font-size:13px">Para que un producto de reventa tenga stock y margen, carga su compra en <b>Carga diaria → Costo</b> y elegí el producto en "Compra de producto de reventa".</p>
           </div>
         </section>
         {% if resale_products %}
         <div class="grid even" style="margin-top:14px">
           <section class="panel">
-            <div class="panel-head"><div><h2>Ajustar stock</h2><p>Merma (se rompio, vencio, se regalo) o conteo real del freezer.</p></div></div>
+            <div class="panel-head"><div><h2>Ajustar stock</h2><p>Merma (se rompió, venció, se regaló) o conteo real del freezer.</p></div></div>
             <div class="panel-body">
               <form method="post">
                 {% csrf_token %}<input type="hidden" name="action" value="product_adjust">
@@ -361,7 +361,7 @@
             </div>
           </section>
           <section class="panel">
-            <div class="panel-head"><div><h2>Ultimos ajustes</h2></div></div>
+            <div class="panel-head"><div><h2>Últimos ajustes</h2></div></div>
             <div class="panel-body"><div class="mini-list">{% for adj in recent_adjustments %}<div class="mini"><div><strong>{{ adj.product.name }} · {{ adj.quantity|qty }}</strong><br><span>{{ adj.date|date:"d/m/Y" }} · {{ adj.get_reason_display }}{% if adj.notes %} · {{ adj.notes }}{% endif %}</span></div><form method="post" onsubmit="return confirm('Borrar este ajuste?')">{% csrf_token %}<input type="hidden" name="action" value="product_adjust_delete"><input type="hidden" name="adjustment_id" value="{{ adj.id }}"><button class="mini-btn danger" type="submit">X</button></form></div>{% empty %}<p class="muted">Sin ajustes.</p>{% endfor %}</div></div>
           </section>
         </div>
@@ -371,17 +371,17 @@
       {# ================= CUENTA CORRIENTE ================= #}
       <section class="app-section" id="cuenta" hidden>
         <section class="metrics">
-          <div class="metrics-head"><div><h1>Cuenta corriente</h1><p>Ventas marcadas "A cobrar" menos los cobros registrados. Los cobros cancelan primero la deuda mas vieja.</p></div></div>
+          <div class="metrics-head"><div><h1>Cuenta corriente</h1><p>Ventas marcadas "A cobrar" menos los cobros registrados. Los cobros cancelan primero la deuda más vieja.</p></div></div>
           <div class="aging">
             <div class="kpi {% if receivable_totals.balance > 0 %}bad{% else %}ok{% endif %}"><span>Total a cobrar</span><strong>{{ receivable_totals.balance|ars }}</strong><small>{{ receivables|length }} clientes con saldo</small></div>
-            <div class="kpi"><span>0 a 30 dias</span><strong>{{ receivable_totals|get_item:"0-30"|ars }}</strong></div>
-            <div class="kpi"><span>31 a 60 dias</span><strong>{{ receivable_totals|get_item:"31-60"|ars }}</strong></div>
-            <div class="kpi bad"><span>Mas de 60 dias</span><strong>{{ receivable_totals|get_item:"+60"|ars }}</strong></div>
+            <div class="kpi"><span>0 a 30 días</span><strong>{{ receivable_totals|get_item:"0-30"|ars }}</strong></div>
+            <div class="kpi"><span>31 a 60 días</span><strong>{{ receivable_totals|get_item:"31-60"|ars }}</strong></div>
+            <div class="kpi bad"><span>Más de 60 días</span><strong>{{ receivable_totals|get_item:"+60"|ars }}</strong></div>
           </div>
           <div class="panel-body grid">
             <div class="sheet">
               <table>
-                <thead><tr><th>Cliente</th><th class="right">Saldo</th><th class="right">0-30</th><th class="right">31-60</th><th class="right">+60</th><th class="right">Deuda mas vieja</th><th></th></tr></thead>
+                <thead><tr><th>Cliente</th><th class="right">Saldo</th><th class="right">0-30</th><th class="right">31-60</th><th class="right">+60</th><th class="right">Deuda más vieja</th><th></th></tr></thead>
                 <tbody>
                   {% for row in receivables %}
                   <tr>
@@ -390,11 +390,11 @@
                     <td class="right">{{ row.buckets|get_item:"0-30"|ars }}</td>
                     <td class="right">{{ row.buckets|get_item:"31-60"|ars }}</td>
                     <td class="right">{% if row.buckets|get_item:"+60" %}<span class="pill bad">{{ row.buckets|get_item:"+60"|ars }}</span>{% else %}$ 0{% endif %}</td>
-                    <td class="right">{% if row.balance > 0 %}{{ row.oldest_days }} dias{% endif %}</td>
+                    <td class="right">{% if row.balance > 0 %}{{ row.oldest_days }} días{% endif %}</td>
                     <td>{% if row.balance > 0 %}<div class="wa-cell"><button class="btn small gold" type="button" data-pay-client="{{ row.name }}" data-pay-amount="{{ row.balance|floatformat:0 }}">Cobrar</button>{% if row.wa_link %}<a class="btn small wa-btn" href="{{ row.wa_link }}" target="_blank" rel="noopener" title="Mandar recordatorio de pago por WhatsApp">WhatsApp</a>{% else %}<a class="muted" href="?tab=clientes" title="Carga el celular del cliente en Clientes">sin celular</a>{% endif %}</div>{% endif %}</td>
                   </tr>
                   {% empty %}
-                  <tr><td colspan="7">Nadie debe nada. Las ventas cargadas como "A cobrar" aparecen aca.</td></tr>
+                  <tr><td colspan="7">Nadie debe nada. Las ventas cargadas como "A cobrar" aparecen acá.</td></tr>
                   {% endfor %}
                 </tbody>
               </table>
@@ -412,7 +412,7 @@
                   <button class="btn primary full" type="submit" data-save-button>Guardar cobro</button>
                 </div>
               </form>
-              <h3 style="margin:14px 0 8px">Ultimos cobros</h3>
+              <h3 style="margin:14px 0 8px">Últimos cobros</h3>
               <div class="mini-list">{% for payment in recent_payments %}<div class="mini"><div><strong>{{ payment.client.name }} · {{ payment.amount|ars }}</strong><br><span>{{ payment.date|date:"d/m/Y" }} · {{ payment.get_method_display }}{% if payment.notes %} · {{ payment.notes }}{% endif %}</span></div><form method="post" onsubmit="return confirm('Borrar este cobro?')">{% csrf_token %}<input type="hidden" name="action" value="payment_delete"><input type="hidden" name="payment_id" value="{{ payment.id }}"><button class="mini-btn danger" type="submit" title="Borrar cobro">X</button></form></div>{% empty %}<p class="muted">Sin cobros registrados.</p>{% endfor %}</div>
             </div>
           </div>
@@ -426,7 +426,7 @@
           <div class="panel-body">
             <div class="sheet">
               <table>
-                <thead><tr><th>Insumo</th><th class="right">Stock</th><th class="right">Minimo</th><th>Estado</th><th class="right">Ultimo costo unit.</th><th class="right">Valor en stock</th><th>Ajustes</th></tr></thead>
+                <thead><tr><th>Insumo</th><th class="right">Stock</th><th class="right">Mínimo</th><th>Estado</th><th class="right">Último costo unit.</th><th class="right">Valor en stock</th><th>Ajustes</th></tr></thead>
                 <tbody>
                   {% for row in supplies %}
                   <tr>
@@ -436,7 +436,7 @@
                     <td>{% if row.empty %}<span class="pill bad">Sin stock</span>{% elif row.low %}<span class="pill warn">Bajo</span>{% else %}<span class="pill">OK</span>{% endif %}</td>
                     <td class="right">{% if row.unit_cost %}{{ row.unit_cost|ars }} / {{ row.supply.unit }}{% else %}—{% endif %}</td>
                     <td class="right">{% if row.value %}{{ row.value|ars }}{% else %}—{% endif %}</td>
-                    <td><form class="inline-price" method="post" style="justify-content:flex-start">{% csrf_token %}<input type="hidden" name="action" value="supply_update"><input type="hidden" name="supply_id" value="{{ row.supply.id }}"><input type="hidden" name="active" value="on"><input name="min_stock" value="{{ row.supply.min_stock|floatformat:'-3' }}" inputmode="decimal" style="width:80px" aria-label="Minimo"><button class="mini-btn" type="submit" title="Guardar minimo">OK</button></form></td>
+                    <td><form class="inline-price" method="post" style="justify-content:flex-start">{% csrf_token %}<input type="hidden" name="action" value="supply_update"><input type="hidden" name="supply_id" value="{{ row.supply.id }}"><input type="hidden" name="active" value="on"><input name="min_stock" value="{{ row.supply.min_stock|floatformat:'-3' }}" inputmode="decimal" style="width:80px" aria-label="Mínimo"><button class="mini-btn" type="submit" title="Guardar mínimo">OK</button></form></td>
                   </tr>
                   {% empty %}
                   <tr><td colspan="7">Todavia no hay insumos. Agrega el primero abajo (ej: Harina en kg).</td></tr>
@@ -452,7 +452,7 @@
             <div class="panel-head"><div><h2>Movimiento de stock</h2><p>Las compras conviene cargarlas como Costo (suma stock y gasto a la vez).</p></div></div>
             <div class="panel-body form-grid">
               <label class="field wide"><span>Insumo</span><select name="supply_id" required>{% for row in supplies %}<option value="{{ row.supply.id }}">{{ row.supply.name }} ({{ row.supply.unit }})</option>{% endfor %}</select></label>
-              <label class="field wide"><span>Tipo</span><select name="kind"><option value="out">Consumo (uso en produccion)</option><option value="count">Conteo fisico (lo que hay ahora)</option><option value="in">Entrada sin costo (regalo, devolucion)</option></select></label>
+              <label class="field wide"><span>Tipo</span><select name="kind"><option value="out">Consumo (uso en producción)</option><option value="count">Conteo fisico (lo que hay ahora)</option><option value="in">Entrada sin costo (regalo, devolucion)</option></select></label>
               <label class="field"><span>Cantidad</span><input name="quantity" inputmode="decimal" required></label>
               <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
               <label class="field wide"><span>Nota</span><input name="notes" placeholder="Opcional"></label>
@@ -465,13 +465,13 @@
             <div class="panel-body form-grid">
               <label class="field wide"><span>Nombre</span><input name="supply_name" required></label>
               <label class="field"><span>Unidad</span><select name="unit">{% for value,label in supply_units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
-              <label class="field"><span>Stock minimo</span><input name="min_stock" inputmode="decimal" placeholder="0"></label>
+              <label class="field"><span>Stock mínimo</span><input name="min_stock" inputmode="decimal" placeholder="0"></label>
               <button class="btn gold full" type="submit" style="grid-column:1/-1">Agregar insumo</button>
             </div>
           </form>
         </div>
         <section class="panel" style="margin-top:14px">
-          <div class="panel-head"><div><h2>Ultimos movimientos de stock</h2></div></div>
+          <div class="panel-head"><div><h2>Últimos movimientos de stock</h2></div></div>
           <div class="panel-body"><div class="mini-list">{% for movement in recent_stock %}<div class="mini"><div><strong>{{ movement.supply.name }} · {% if movement.kind == "out" %}-{% elif movement.kind == "in" %}+{% endif %}{{ movement.quantity|qty }} {{ movement.supply.unit }}</strong><br><span>{{ movement.date|date:"d/m/Y" }} · {{ movement.get_kind_display }}{% if movement.notes %} · {{ movement.notes }}{% endif %}</span></div><form method="post" onsubmit="return confirm('Borrar este movimiento?')">{% csrf_token %}<input type="hidden" name="action" value="stock_delete"><input type="hidden" name="movement_id" value="{{ movement.id }}"><button class="mini-btn danger" type="submit">X</button></form></div>{% empty %}<p class="muted">Sin movimientos.</p>{% endfor %}</div></div>
         </section>
       </section>
@@ -498,7 +498,7 @@
       <div class="modal-head"><h2>Nuevo producto</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
       <label class="field"><span>Nombre</span><input name="product_name" required placeholder="Ej: Docena promo"></label>
       <label class="field"><span>Se vende por</span><select name="sale_unit"><option value="u">unidad</option><option value="kg">kg</option></select></label>
-      <label class="field"><span>Tipo</span><select name="kind"><option value="propia">Elaboracion propia</option><option value="reventa">Reventa (lo compro hecho)</option></select></label>
+      <label class="field"><span>Tipo</span><select name="kind"><option value="propia">Elaboración propia</option><option value="reventa">Reventa (lo compro hecho)</option></select></label>
       <label class="field"><span>Precio minorista</span><input name="suggested_price" inputmode="decimal" placeholder="0"></label>
       <label class="field"><span>Precio mayorista</span><input name="wholesale_price" inputmode="decimal" placeholder="Vacio = igual al minorista"></label>
       <label class="check"><input type="checkbox" name="counts_as_unit" checked> Suma {{ business.unit_plural }} vendidas (desmarcar para envios u otros cargos)</label>
@@ -522,7 +522,7 @@
       <div class="modal-head"><h2>Nuevo tipo de costo</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
       <label class="field"><span>Rubro</span><input name="category_name" required placeholder="Ej: SERVICIOS" list="categoryNames"></label>
       <label class="field"><span>Item</span><input name="item_name" placeholder="Ej: GAS"></label>
-      <label class="field"><span>Si el rubro es nuevo, es costo...</span><select name="cost_type"><option value="variable">Variable (crece con la produccion)</option><option value="fixed">Fijo (se paga igual)</option></select></label>
+      <label class="field"><span>Si el rubro es nuevo, es costo...</span><select name="cost_type"><option value="variable">Variable (crece con la producción)</option><option value="fixed">Fijo (se paga igual)</option></select></label>
       <button class="btn primary full" type="submit">Guardar tipo</button>
     </form>
     <datalist id="categoryNames">{% for category in cost_categories %}<option value="{{ category.name }}">{% endfor %}</datalist>

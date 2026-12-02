@@ -271,7 +271,7 @@ class AssistantTests(WalletBase):
         api = reverse("pyme_assistant", kwargs={"slug": self.business.slug})
         with patch.dict("os.environ", {"OPENAI_API_KEY": ""}), patch.object(pymes_assistant.settings, "OPENAI_API_KEY", None, create=True):
             response = self.client.post(api, json.dumps({"message": "hola"}), content_type="application/json")
-        self.assertIn("no esta configurado", response.json()["reply"])
+        self.assertIn("no está configurado", response.json()["reply"])
         self.client.logout()
         response = self.client.post(api, json.dumps({"message": "hola"}), content_type="application/json")
         self.assertEqual(response.status_code, 403)

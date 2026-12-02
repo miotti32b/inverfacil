@@ -1,6 +1,6 @@
 {% comment %}
 Asistente flotante del ERP y la billetera.
-- Burbuja que se puede arrastrar; se pega al borde mas cercano y recuerda su posicion.
+- Burbuja que se puede arrastrar; se pega al borde más cercano y recuerda su posicion.
 - Arrastrandola a la X de abajo se oculta; se recupera con la pestania "Asistente" del borde.
 - La charla sigue entre ERP y billetera (sessionStorage) y vuelve abierta despues de guardar una tarjeta.
 Necesita: business, assistant_data, assistant_enabled, assistant_page.
@@ -35,9 +35,9 @@ Necesita: business, assistant_data, assistant_enabled, assistant_page.
   <div>
     <div class="pa-chips" id="paChips"></div>
     {% if assistant_enabled %}
-    <form class="pa-form" id="paForm"><input id="paInput" placeholder="Escribi o pregunta lo que quieras..." autocomplete="off" maxlength="600"><button class="btn primary" type="submit" id="paSend">Enviar</button></form>
+    <form class="pa-form" id="paForm"><input id="paInput" placeholder="Escribí o pregunta lo que quieras..." autocomplete="off" maxlength="600"><button class="btn primary" type="submit" id="paSend">Enviar</button></form>
     {% else %}
-    <div class="pa-form"><small class="muted">El asistente no esta configurado (falta OPENAI_API_KEY en el servidor).</small></div>
+    <div class="pa-form"><small class="muted">El asistente no está configurado (falta OPENAI_API_KEY en el servidor).</small></div>
     {% endif %}
   </div>
 </section>
@@ -126,12 +126,12 @@ Necesita: business, assistant_data, assistant_enabled, assistant_page.
     const x=form.querySelector("[data-x]");if(x)x.addEventListener("click",()=>{entry.state="discarded";save();render()});
     return form;
   }
-  const CHIPS={erp:["¿Como viene el mes?","¿Quien me debe?","¿Que se vendio hoy?","¿Hay insumos bajos?"],billetera:["¿Cuanto puedo retirar?","¿En que gaste mas este mes?","¿Me alcanza para mis metas?","¿Que vence pronto?"]};
+  const CHIPS={erp:["¿Cómo viene el mes?","¿Quién me debe?","¿Qué se vendió hoy?","¿Hay insumos bajos?"],billetera:["¿Cuánto puedo retirar?","¿En qué gasté más este mes?","¿Me alcanza para mis metas?","¿Qué vence pronto?"]};
   function renderChips(){const box=$("paChips");if(!box)return;box.innerHTML="";
     [...(CHIPS[PAGE]||CHIPS.erp),"💡 Sugerir una mejora del sistema"].forEach(t=>{const b=document.createElement("button");b.type="button";b.className="pa-chip";b.textContent=t;b.addEventListener("click",()=>t.startsWith("💡")?askFeedback(true):send(t));box.appendChild(b)})}
   function render(){
     log.innerHTML="";
-    if(!history.length){const b=document.createElement("div");b.className="pa-msg assistant";b.textContent=PAGE==="billetera"?"¡Hola! Contame un gasto, un retiro o una compra en cuotas, o preguntame como venis este mes.":"¡Hola! Puedo cargar ventas, costos, cobros y stock, o contarte como viene el negocio. Ej: \"vendi 2 docenas a Maxi\".";log.appendChild(b)}
+    if(!history.length){const b=document.createElement("div");b.className="pa-msg assistant";b.textContent=PAGE==="billetera"?"¡Hola! Contame un gasto, un retiro o una compra en cuotas, o preguntame cómo venís este mes.":"¡Hola! Puedo cargar ventas, costos, cobros y stock, o contarte cómo viene el negocio. Ej: \"vendi 2 docenas a Maxi\".";log.appendChild(b)}
     for(const e of history){if(e.role==="proposal"){log.appendChild(card(e.proposal,e));continue}const b=document.createElement("div");b.className="pa-msg "+e.role;b.textContent=e.content;log.appendChild(b)}
     log.scrollTop=log.scrollHeight;
   }

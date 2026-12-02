@@ -481,7 +481,7 @@ class OrderTests(PymeFixtureMixin, TestCase):
         response = self.client.get(url)
         self.assertContains(response, "N° 00001")
         self.assertContains(response, "$ 27.000")  # 15000 + 2 x 6000 (minorista)
-        self.assertContains(response, "https://wa.me/5493516123456?text=Hola%20Juana")
+        self.assertContains(response, "https://wa.me/5493516123456?text=%C2%A1Hola%20Juana")
         self.client.force_login(self.outsider)
         self.assertEqual(self.client.get(url).status_code, 302)
         self.assertTrue(client)
@@ -513,7 +513,7 @@ class WhatsAppTests(PymeFixtureMixin, TestCase):
         client = PymeClient.objects.create(business=self.business, name="Maxi", phone="5493516123456")
         self.login()
         response = self.client.post(self.url, {"action": "client_update", "client_id": client.id, "current_price": "0", "active": "on", "phone": "12"}, follow=True)
-        self.assertContains(response, "Telefono")
+        self.assertContains(response, "Teléfono")
         client.refresh_from_db()
         self.assertEqual(client.phone, "5493516123456")
 
