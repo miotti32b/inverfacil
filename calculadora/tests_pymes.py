@@ -672,3 +672,15 @@ class PlainQtyFilterTests(TestCase):
             self.assertEqual(svc.parse_quantity(text, label="x"), D(raw), text)
         self.assertEqual(plainqty(D("1500.000")), "1500")
         self.assertEqual(plainqty(D("1.200")), "1,2")
+
+
+class DayBookRenderTests(PymeFixtureMixin, TestCase):
+    def test_day_with_costs_and_supply_purchase_renders(self):
+        """Regresion: el libro del dia con costos (incluye _pymes_cost_actions) no debe fallar, tampoco en dias pasados."""
+        self.login()
+        yesterday = self.today - timedelta(days=1)
+        supply = PymeSupply.objects.create(business=self.business, name="Harina", unit="kg")
+        self.client.post(self.url, {"action": "purchase", "date": yesterday.isoformat(), "purchase_item": f"s:{supply.id}", "quantity": "1,2", "amount": "1200", "paid": "on"})
+        response = self.client.get(self.url + f"?fecha={yesterday.isoformat()}")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-supply-qty="1,2"')
