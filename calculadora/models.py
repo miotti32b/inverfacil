@@ -1432,6 +1432,14 @@ class PymeProduct(models.Model):
     suggested_price = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Precio minorista.")
     wholesale_price = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Precio mayorista (0 = usa el minorista).")
     sale_unit = models.CharField(max_length=3, choices=UNIT_CHOICES, default="u")
+    recipe_yield = models.DecimalField(
+        max_digits=12, decimal_places=3, default=0,
+        help_text="Cuanto rinde la receta, en la unidad de venta del producto (0 = sin receta).",
+    )
+    recipe_extra_cost = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text="Otros gastos por cada tanda de la receta (gas, mano de obra, envases).",
+    )
     kind = models.CharField(
         max_length=10, choices=KIND_CHOICES, default=OWN,
         help_text="Reventa: se compra hecho y se vende igual (lleva stock y costo por compra). Propia: se elabora.",
@@ -1670,6 +1678,7 @@ class PymeStockMovement(SoftDeleteModel):
     # Entradas y consumos se guardan positivos; los ajustes con signo (+ sobrante / - faltante).
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
     cost = models.ForeignKey(PymeCost, null=True, blank=True, on_delete=models.SET_NULL, related_name="stock_movements")
+    production = models.ForeignKey("PymeProduction", null=True, blank=True, on_delete=models.SET_NULL, related_name="supply_movements")
     notes = models.CharField(max_length=240, blank=True, default="")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1690,13 +1699,14 @@ class PymeStockMovement(SoftDeleteModel):
 class PymeProductAdjustment(SoftDeleteModel):
     """Ajuste de stock de un producto de reventa: merma (se rompio, vencio) o diferencia de conteo."""
 
-    REASON_CHOICES = [("merma", "Merma"), ("conteo", "Ajuste por conteo"), ("otro", "Otro")]
+    REASON_CHOICES = [("merma", "Merma"), ("conteo", "Ajuste por conteo"), ("otro", "Otro"), ("produccion", "Usado en produccion")]
 
     business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="product_adjustments")
     product = models.ForeignKey(PymeProduct, on_delete=models.CASCADE, related_name="adjustments")
     date = models.DateField(default=timezone.localdate)
     quantity = models.DecimalField(max_digits=12, decimal_places=3, help_text="Con signo: negativo resta stock.")
     reason = models.CharField(max_length=10, choices=REASON_CHOICES, default="merma")
+    production = models.ForeignKey("PymeProduction", null=True, blank=True, on_delete=models.SET_NULL, related_name="product_adjustments")
     notes = models.CharField(max_length=240, blank=True, default="")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1705,6 +1715,54 @@ class PymeProductAdjustment(SoftDeleteModel):
         ordering = ["-date", "-created_at"]
         verbose_name = "PyME ajuste de stock de producto"
         verbose_name_plural = "PyME ajustes de stock de productos"
+
+    def __str__(self):
+        return f"{self.date} {self.product.name} {self.quantity}"
+
+
+class PymeRecipeLine(models.Model):
+    """Ingrediente de la receta de un producto propio: un insumo o un producto de reventa (ej: pechuga)."""
+
+    product = models.ForeignKey(PymeProduct, on_delete=models.CASCADE, related_name="recipe_lines")
+    supply = models.ForeignKey(PymeSupply, null=True, blank=True, on_delete=models.CASCADE, related_name="recipe_lines")
+    ingredient = models.ForeignKey(PymeProduct, null=True, blank=True, on_delete=models.CASCADE, related_name="used_in_recipes")
+    quantity = models.DecimalField(max_digits=12, decimal_places=3, help_text="Por tanda, en la unidad del ingrediente.")
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "PyME ingrediente de receta"
+        verbose_name_plural = "PyME ingredientes de recetas"
+
+    @property
+    def name(self):
+        return self.supply.name if self.supply_id else (self.ingredient.name if self.ingredient_id else "?")
+
+    @property
+    def unit(self):
+        if self.supply_id:
+            return self.supply.unit
+        return "kg" if self.ingredient and self.ingredient.sale_unit == "kg" else "u"
+
+    def __str__(self):
+        return f"{self.product.name}: {self.quantity} {self.unit} {self.name}"
+
+
+class PymeProduction(SoftDeleteModel):
+    """Tanda producida de un producto propio. Descuenta los ingredientes de la receta."""
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="productions")
+    product = models.ForeignKey(PymeProduct, on_delete=models.PROTECT, related_name="productions")
+    date = models.DateField(default=timezone.localdate)
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Costo por unidad segun la receta al momento de producir.")
+    notes = models.CharField(max_length=240, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "PyME produccion"
+        verbose_name_plural = "PyME producciones"
 
     def __str__(self):
         return f"{self.date} {self.product.name} {self.quantity}"

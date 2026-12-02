@@ -21,6 +21,8 @@ from calculadora.models import (
     PymeOrder,
     PymeProduct,
     PymeProductAdjustment,
+    PymeProduction,
+    PymeRecipeLine,
     PymeSale,
     PymeStockMovement,
     PymeSupply,
@@ -589,3 +591,84 @@ class MetricsChartTests(PymeFixtureMixin, TestCase):
         self.assertNotContains(response, "Docenas vendidas")
         monthly = response.context["charts"]["monthly_json"]
         self.assertTrue(any(row["sales"] == 20000.0 for row in monthly))
+
+
+class PurchaseRecipeProductionTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.pechuga = PymeProduct.objects.create(business=self.business, code="pe", name="Pechuga", sale_unit="kg", kind=PymeProduct.RESALE)
+        self.mila = PymeProduct.objects.create(business=self.business, code="mi", name="Milanesas", sale_unit="kg", suggested_price=D("9000"))
+        self.pan = PymeSupply.objects.create(business=self.business, name="Pan rallado", unit="kg")
+        self.huevo = PymeSupply.objects.create(business=self.business, name="Huevo", unit="u")
+        self.login()
+
+    def buy(self, item, qty, amount):
+        return self.client.post(self.url, {"action": "purchase", "purchase_item": item, "quantity": qty, "amount": amount, "paid": "on"})
+
+    def test_purchase_tab_links_cost_to_product_or_supply(self):
+        self.buy(f"p:{self.pechuga.id}", "10", "50.000")
+        self.buy(f"s:{self.pan.id}", "5", "10000")
+        purchase = PymeCost.objects.get(product=self.pechuga)
+        self.assertEqual((purchase.category.name, purchase.product_quantity, purchase.item), ("MERCADERIA REVENTA", D("10"), "PECHUGA"))
+        self.assertEqual(svc.current_stock(self.pan), D("5"))
+        self.assertEqual(PymeCost.objects.get(stock_movements__supply=self.pan).category.name, "MATERIA PRIMA")
+        self.buy(f"p:{self.arabes.id}", "1", "100")  # producto propio: no es compra de reventa
+        self.assertEqual(PymeCost.objects.count(), 2)
+
+    def recipe(self):
+        recipe_url = reverse("pyme_recipe", kwargs={"slug": self.business.slug, "product_id": self.mila.id})
+        return self.client.post(recipe_url, {
+            "action": "recipe_save", "recipe_yield": "5", "recipe_extra_cost": "2000",
+            "ing_item": [f"p:{self.pechuga.id}", f"s:{self.pan.id}", f"s:{self.huevo.id}", ""],
+            "ing_qty": ["4", "1", "6", ""],
+        })
+
+    def test_recipe_cost_margin_and_production_consumes_ingredients(self):
+        self.buy(f"p:{self.pechuga.id}", "10", "50000")   # 5000/kg
+        self.buy(f"s:{self.pan.id}", "5", "10000")        # 2000/kg
+        self.buy(f"s:{self.huevo.id}", "30", "9000")      # 300/u
+        self.recipe()
+        self.mila.refresh_from_db()
+        self.assertEqual(self.mila.recipe_lines.count(), 3)
+        recipe = svc.recipe_breakdown(self.mila, svc.supply_unit_costs(self.business), svc.product_avg_costs(self.business, self.today))
+        # 4*5000 + 1*2000 + 6*300 + 2000 extra = 25800 por tanda de 5 kg -> 5160/kg
+        self.assertEqual(recipe["total"], D("25800"))
+        self.assertEqual(recipe["unit_cost"], D("5160"))
+        self.client.post(self.url, {"action": "production", "product_id": self.mila.id, "quantity": "10"})  # 2 tandas
+        production = PymeProduction.objects.get()
+        self.assertEqual(production.unit_cost, D("5160.00"))
+        self.assertEqual(svc.current_stock(self.pan), D("3"))
+        self.assertEqual(svc.current_stock(self.huevo), D("18"))
+        self.assertEqual(svc.product_stock(self.pechuga), D("2"))
+        self.sale(product=self.mila, quantity="3", price="9000")
+        period = svc.resolve_period(QueryDict(""), today=self.today, reference_day=self.today)
+        row = next(r for r in svc.product_margins(self.business, period, self.today) if r["product"].id == self.mila.id)
+        self.assertEqual((row["stock"], row["avg_cost"], row["unit_margin"]), (D("7"), D("5160"), D("3840")))
+        # borrar la produccion devuelve los ingredientes
+        self.client.post(self.url, {"action": "production_delete", "production_id": production.id})
+        self.assertEqual(svc.current_stock(self.pan), D("5"))
+        self.assertEqual(svc.product_stock(self.pechuga), D("10"))
+
+    def test_recipe_page_renders_and_production_requires_recipe(self):
+        self.client.post(self.url, {"action": "production", "product_id": self.mila.id, "quantity": "5"})
+        self.assertFalse(PymeProduction.objects.exists())
+        self.recipe()
+        page = self.client.get(reverse("pyme_recipe", kwargs={"slug": self.business.slug, "product_id": self.mila.id}))
+        self.assertContains(page, "sin compra")  # todavia no hay compras: costo incompleto
+        self.assertContains(page, "Pan rallado")
+        erp = self.client.get(self.url)
+        self.assertContains(erp, 'data-tab="purchase"')
+        self.assertContains(erp, "Guardar producción")
+        self.client.force_login(self.outsider)
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(self.client.get(reverse("pyme_recipe", kwargs={"slug": self.business.slug, "product_id": self.mila.id})).status_code, 302)
+
+
+class PlainQtyFilterTests(TestCase):
+    def test_plainqty_round_trips_through_parse_quantity(self):
+        from calculadora.templatetags.naif_format import plainqty
+        for raw in ("1.2", "1500", "0.125", "12.5", "3"):
+            text = plainqty(D(raw))
+            self.assertEqual(svc.parse_quantity(text, label="x"), D(raw), text)
+        self.assertEqual(plainqty(D("1500.000")), "1500")
+        self.assertEqual(plainqty(D("1.200")), "1,2")

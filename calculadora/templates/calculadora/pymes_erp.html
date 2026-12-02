@@ -21,11 +21,27 @@
     .brand{display:flex;align-items:center;gap:12px;color:var(--gold-2)}.brand-mark{min-width:70px;height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:24px;font-weight:950;font-style:italic;text-shadow:1px 1px 0 #3a1609;background:var(--red-dark)}.brand-logo{width:78px;height:52px;border-radius:8px;object-fit:cover;border:2px solid var(--gold)}.today{color:#fff1b8;font-size:13px;font-weight:900;text-align:right}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.top-actions form{margin:0}
     .wrap{max-width:1280px;margin:0 auto;padding:18px}.app-tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}.app-tab{flex:0 0 auto;min-width:120px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:11px 14px;font-weight:950;cursor:pointer;text-align:center;white-space:nowrap}.app-tab.active{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.app-tab .badge{display:inline-block;margin-left:6px;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}.app-section[hidden]{display:none}.app-section{animation:rise .28s ease both}
     .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.72fr);gap:14px}.grid.even{grid-template-columns:1fr 1fr}.panel,.metrics{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}.panel-head,.metrics-head{padding:15px 16px;border-bottom:1px solid var(--line);display:flex;align-items:end;justify-content:space-between;gap:12px;background:linear-gradient(180deg,#fffdf7,#fff1ca)}.panel-head h2,.metrics-head h1{font-size:18px;margin:0}.panel-head p,.metrics-head p{margin:4px 0 0;color:var(--muted);font-size:13px}.panel-body{padding:16px}
-    .form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.form-grid .wide{grid-column:span 2}.form-grid .full{grid-column:1/-1}.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 13px;font-weight:900;cursor:pointer}.tab.active{background:var(--red);color:var(--gold-2);border-color:var(--red-dark)}.tab-panel[hidden]{display:none}.check{display:flex;align-items:center;gap:8px;height:45px;font-weight:800}.check input{width:auto}
+    .form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.form-grid .wide{grid-column:span 2}.form-grid .full{grid-column:1/-1}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 13px;font-weight:900;cursor:pointer}.tab.active{background:var(--red);color:var(--gold-2);border-color:var(--red-dark)}.tab-panel[hidden]{display:none}.check{display:flex;align-items:center;gap:8px;height:45px;font-weight:800}.check input{width:auto}
     .order-lines{display:grid;gap:8px}.order-head,.order-line{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) 34px;gap:8px;align-items:center}.order-head span{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.07em}.order-line output{font-weight:900;text-align:right;white-space:nowrap}.qty-wrap{position:relative;display:block}.qty-wrap em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;font-weight:900;color:var(--muted);pointer-events:none}.qty-wrap input{padding-right:38px}.order-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.order-foot strong{font-size:20px}.order-ok{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #bde8cb;background:#eefbf3;border-radius:8px;padding:12px 14px;margin-bottom:12px}.order-ok strong{font-size:16px}.wa-btn{background:#1f8f4e;border-color:#18723e;color:#fff}.wa-cell{display:flex;gap:6px;align-items:center}.wa-cell input{min-width:150px;padding:8px 10px}.wa-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.wa-settings textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:11px 13px;font:inherit}
     @media (max-width:640px){.order-head{display:none}.order-line{grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff}.order-line select{grid-column:1/-1}.order-line output{text-align:left}.wa-settings{grid-template-columns:1fr}}
     .kind-tag{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900}.kind-tag.reventa{background:#eef4ff;color:#1d4ed8}.kind-tag.propia{background:#fff7ed;color:#c2410c}.num-bad{color:var(--bad);font-weight:900}.num-warn{color:var(--warn);font-weight:900}.num-ok{color:var(--ok);font-weight:900}.row-off td{opacity:.55}
-    .viz{--s1:#257de0;--s2:#f47230;--s3:#00b894;--v-grid:#e7e7e7;--v-axis:#c2c2c2;--v-ink:#191919;--v-ink2:#666666;--v-bad:#dc3c3d;position:relative}.viz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.viz-head h3{margin:0!important}.viz-sub{font-size:12px;margin:-2px 0 10px}.viz-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--v-ink2);margin-bottom:6px}.viz-legend span{display:inline-flex;align-items:center;gap:6px}.key{display:inline-block;width:10px;height:10px;border-radius:2px}.key.line{width:16px;height:2px;border-radius:2px}.key.s1{background:var(--s1)}.key.s2{background:var(--s2)}.key.s3{background:var(--s3)}.mchart{position:relative;height:290px;touch-action:pan-y}.mchart svg{display:block;width:100%;height:100%;overflow:visible;font-family:inherit}.mchart .hit{fill:transparent;cursor:pointer;outline:none}.mchart .hit:focus-visible,.mchart .hit.on{fill:rgba(25,25,25,.045)}.viz-tip{position:absolute;z-index:6;pointer-events:none;background:#fff;border:1px solid rgba(11,11,11,.10);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:9px 11px;font-size:12px;min-width:170px;color:var(--v-ink)}.viz-tip[hidden]{display:none}.viz-tip .t{color:var(--v-ink2);font-weight:800;margin-bottom:5px}.viz-tip .r{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;margin-top:3px}.viz-tip .r b{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.viz-tip .r span{grid-column:1/-1;color:var(--v-ink2);font-size:11px;margin-top:-2px;padding-left:24px}.viz-table{margin-top:10px}.viz-table table{min-width:0}.viz .bar-track i{background:var(--s1)!important}.viz .bar-track.cost i{background:var(--s2)!important}.pbars{display:grid;gap:9px}.pbar{display:grid;grid-template-columns:minmax(90px,190px) 1fr auto;gap:10px;align-items:center;font-size:13px}.pbar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}.pbar .tr{height:14px;position:relative}.pbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--s1);min-width:2px}.pbar.neg .tr i{background:var(--v-bad)}.pbar .v{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}.pbar.neg .v::after{content:" pérdida";font-weight:700;color:var(--v-ink2);font-size:11px}
+    .viz{--s1:#257de0;--s2:#f47230;--s3:#00b894;--v-grid:#e7e7e7;--v-axis:#c2c2c2;--v-ink:#191919;--v-ink2:#666666;--v-bad:#dc3c3d;position:relative}.viz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.viz-head h3{margin:0!important}.viz-sub{font-size:12px;margin:-2px 0 10px}.viz-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--v-ink2);margin-bottom:6px}.viz-legend span{display:inline-flex;align-items:center;gap:6px}.key{display:inline-block;width:10px;height:10px;border-radius:2px}.key.line{width:16px;height:2px;border-radius:2px}.key.s1{background:var(--s1)}.key.s2{background:var(--s2)}.key.s3{background:var(--s3)}.mchart{position:relative;height:290px;touch-action:pan-y}.mchart svg{display:block;width:100%;height:100%;overflow:visible;font-family:inherit}.mchart .hit{fill:transparent;cursor:pointer;outline:none}.mchart .hit:focus-visible{fill:rgba(127,127,127,.08)}.viz-tip{position:absolute;z-index:6;pointer-events:none;background:#fff;border:1px solid rgba(11,11,11,.10);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:9px 11px;font-size:12px;min-width:170px;color:var(--v-ink)}.viz-tip[hidden]{display:none}.viz-tip .t{color:var(--v-ink2);font-weight:800;margin-bottom:5px}.viz-tip .r{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;margin-top:3px}.viz-tip .r b{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.viz-tip .r span{grid-column:1/-1;color:var(--v-ink2);font-size:11px;margin-top:-2px;padding-left:24px}.viz-table{margin-top:10px}.viz-table table{min-width:0}.viz .bar-track i{background:var(--s1)!important}.viz .bar-track.cost i{background:var(--s2)!important}.pbars{display:grid;gap:9px}.pbar{display:grid;grid-template-columns:minmax(90px,190px) 1fr auto;gap:10px;align-items:center;font-size:13px}.pbar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}.pbar .tr{height:14px;position:relative}.pbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--s1);min-width:2px}.pbar.neg .tr i{background:var(--v-bad)}.pbar .v{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}.pbar.neg .v::after{content:" pérdida";font-weight:700;color:var(--v-ink2);font-size:11px}
+    .cur-tabs{justify-content:flex-start}.filter-toggle{display:none}
+    .viz-dark{--s1:#338ced;--s2:#e76624;--s3:#00a888;--v-grid:rgba(255,255,255,.07);--v-axis:rgba(255,255,255,.22);--v-ink:#eef2f8;--v-ink2:#93a0b5;--v-surface:#111a2b;background:radial-gradient(120% 140% at 0% 0%,#1b2740 0%,#111a2b 45%,#0c1320 100%)!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:14px!important;color:var(--v-ink);box-shadow:0 18px 40px rgba(8,14,26,.28);padding:16px!important}
+    .viz-dark h3{color:var(--v-ink2)!important;letter-spacing:.12em!important}.viz-dark .viz-legend{color:var(--v-ink2)}.viz-head .mini-btn{white-space:nowrap}.viz-dark .mini-btn{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:var(--v-ink)}
+    .viz-now{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:12px;color:var(--v-ink2)}.viz-now b{color:var(--v-ink);font-size:15px;font-weight:900;margin-left:4px;font-variant-numeric:tabular-nums}.viz-now .up{color:#4ade80}.viz-now .down{color:#f87171}
+    .viz-dark .mchart{height:300px}.viz-dark .viz-tip{background:rgba(13,20,34,.94);border-color:rgba(255,255,255,.12);color:var(--v-ink);backdrop-filter:blur(6px);box-shadow:0 14px 34px rgba(0,0,0,.45)}.viz-dark .viz-tip .t{color:var(--v-ink2)}.viz-dark .viz-tip .r span{color:var(--v-ink2)}
+    .viz-dark .viz-table table{background:transparent}.viz-dark .viz-table th{background:rgba(255,255,255,.05);color:var(--v-ink2)}.viz-dark .viz-table td{color:var(--v-ink);border-color:rgba(255,255,255,.08)}.viz-dark .viz-table{border-color:rgba(255,255,255,.1)}
+    .mbar{transform-box:fill-box;transform-origin:bottom;animation:vizGrow .7s cubic-bezier(.2,.8,.2,1) both}.mline{animation:vizDraw 1.1s ease .25s both}.mdot{animation:vizFade .4s ease both}
+    @keyframes vizGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes vizDraw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}@keyframes vizFade{from{opacity:0}to{opacity:1}}
+    @media (prefers-reduced-motion:reduce){.mbar,.mline,.mdot{animation:none}}
+    @media (max-width:640px){
+      .metrics-head{text-align:center;gap:10px!important;padding:12px!important}.metrics-head p{margin-bottom:0}.range-tabs,.cur-tabs{justify-content:center!important;margin-bottom:0}
+      .filter-toggle{display:flex;margin:6px auto 0;padding:8px 14px;font-size:13px}.filters{display:none!important}.filters.open{display:grid!important;margin-top:8px}.filters select{height:110px}
+      .kpis{grid-template-columns:1fr 1fr!important;gap:8px;padding:10px}.kpi{padding:10px 10px 9px;min-height:0}.kpi span{font-size:9.5px;letter-spacing:.05em}.kpi strong{font-size:17px!important;margin-top:4px}.kpi small{font-size:11px;line-height:1.3;margin-top:3px}
+      .insights{grid-template-columns:1fr!important;gap:6px;padding:0 10px 10px}.insight{padding:9px 10px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}.insight span{margin:0!important}.insight strong{font-size:13px;text-align:right}.insight small{display:none}
+      .charts{gap:10px;padding:0 10px 10px}.viz-dark .mchart{height:230px}.viz-dark{padding:12px!important}.viz-now b{font-size:13px}
+    }
     .subform{grid-column:1/-1;border:1px dashed var(--line);border-radius:8px;padding:10px 10px 0;background:#fffdf5}.subform legend{font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:0 6px}
     .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini-list{display:grid;gap:8px}.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.mini span{color:var(--muted);font-size:12px}.mini strong{font-size:13px}.mini-actions{display:flex;gap:5px;align-items:center}.mini-actions form{margin:0}.mini-btn{min-width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fffaf0;color:var(--ink);font-weight:950;cursor:pointer;padding:0 7px}.mini-btn.danger{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.mini-btn.ok{background:#ecfdf3;color:var(--ok);border-color:#abefc6}
     .sheet{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:13px}th{background:var(--soft);font-size:11px;color:#6b4f16;text-transform:uppercase;letter-spacing:.07em}td.right,th.right{text-align:right}tr:last-child td{border-bottom:0}tfoot td{font-weight:950;background:#fffaf0}.pill{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:900;background:#ecfdf3;color:var(--ok);border:1px solid #abefc6}.pill.warn{background:#fffaeb;color:var(--warn);border-color:#fedf89}.pill.bad{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.pill.neutral{background:#f4f1ea;color:var(--muted);border-color:var(--line)}.inline-price{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:0}.inline-price input{width:116px;padding:8px 9px}.inline-price .mini-btn{flex:0 0 auto}
@@ -90,9 +106,9 @@
       <section class="app-section" id="carga">
         <div class="grid">
           <section class="panel">
-            <div class="panel-head"><div><h2>Cargar movimiento</h2><p>Venta o costo, guardado directo en base de datos.</p></div></div>
+            <div class="panel-head"><div><h2>Cargar movimiento</h2><p>Venta, compra, costo o producción, guardado directo en base de datos.</p></div></div>
             <div class="panel-body">
-              <div class="tabs"><button class="tab active" type="button" data-tab="sale">Venta</button><button class="tab" type="button" data-tab="cost">Costo</button></div>
+              <div class="tabs"><button class="tab active" type="button" data-tab="sale">Venta</button><button class="tab" type="button" data-tab="purchase">Compra</button><button class="tab" type="button" data-tab="cost">Costo</button><button class="tab" type="button" data-tab="production">Producción</button></div>
               <form class="tab-panel" id="sale" method="post">
                 {% csrf_token %}<input type="hidden" name="action" value="order">
                 <div class="form-grid">
@@ -139,6 +155,45 @@
                 </div>
                 <button class="btn primary full" type="submit" data-save-button>Guardar costo</button>
               </form>
+              <form class="tab-panel" id="purchase" method="post" hidden>
+                {% csrf_token %}<input type="hidden" name="action" value="purchase">
+                {% if resale_products or purchase_supplies %}
+                <div class="form-grid">
+                  <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+                  <label class="field wide"><span>¿Qué compraste?</span><select name="purchase_item" id="purchaseItem" required>
+                    <option value="">Elegí…</option>
+                    {% if resale_products %}<optgroup label="Mercadería para revender">{% for product in resale_products %}<option value="p:{{ product.id }}" data-unit="{% if product.sale_unit == 'kg' %}kg{% else %}{{ unit }}{% endif %}">{{ product.name }}</option>{% endfor %}</optgroup>{% endif %}
+                    {% if purchase_supplies %}<optgroup label="Insumos">{% for supply in purchase_supplies %}<option value="s:{{ supply.id }}" data-unit="{{ supply.unit }}">{{ supply.name }}</option>{% endfor %}</optgroup>{% endif %}
+                  </select></label>
+                  <label class="field"><span>Cantidad</span><div class="qty-wrap"><input name="quantity" id="purchaseQty" inputmode="decimal" placeholder="Ej: 20" required><em id="purchaseUnit"></em></div></label>
+                  <label class="field"><span>Importe total</span><input name="amount" id="purchaseAmount" inputmode="decimal" placeholder="0" required></label>
+                  <label class="field"><span>Precio por unidad</span><input id="purchaseUnitPrice" readonly tabindex="-1" placeholder="—"></label>
+                  <label class="field wide"><span>Proveedor</span><input name="supplier" placeholder="Opcional"></label>
+                  <label class="check"><input type="checkbox" name="paid" checked> Pagado</label>
+                  <label class="field full"><span>Nota</span><input name="notes" placeholder="Detalle opcional"></label>
+                </div>
+                <button class="btn primary full" type="submit" data-save-button>Guardar compra</button>
+                <p class="muted" style="font-size:12px;margin:8px 0 0">Suma stock y queda como costo del día. La mercadería de reventa define su costo y margen; los insumos, el costo de tus recetas.</p>
+                {% else %}
+                <p class="muted">Para registrar compras, marcá productos como <b>Reventa</b> (pestaña Productos) o cargá tus <a href="?tab=insumos"><u>insumos</u></a>.</p>
+                {% endif %}
+              </form>
+              <form class="tab-panel" id="production" method="post" hidden>
+                {% csrf_token %}<input type="hidden" name="action" value="production">
+                {% if own_products_with_recipe %}
+                <div class="form-grid">
+                  <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+                  <label class="field wide"><span>Producto</span><select name="product_id" id="productionProduct">{% for product in own_products_with_recipe %}<option value="{{ product.id }}" data-unit="{% if product.sale_unit == 'kg' %}kg{% else %}{{ unit }}{% endif %}">{{ product.name }}</option>{% endfor %}</select></label>
+                  <label class="field"><span>Cantidad producida</span><div class="qty-wrap"><input name="quantity" inputmode="decimal" placeholder="Ej: 10" required><em id="productionUnit"></em></div></label>
+                  <label class="field full"><span>Nota</span><input name="notes" placeholder="Detalle opcional"></label>
+                </div>
+                <button class="btn primary full" type="submit" data-save-button>Guardar producción</button>
+                <p class="muted" style="font-size:12px;margin:8px 0 0">Descuenta del stock los ingredientes de la receta, en proporción a lo producido.</p>
+                {% if recent_productions %}<div class="mini-list" style="margin-top:12px">{% for prod in recent_productions %}<div class="mini"><div><strong>{{ prod.product.name }} · {{ prod.quantity|qty }}</strong><br><span>{{ prod.date|date:"d/m/Y" }}{% if prod.unit_cost %} · costo {{ prod.unit_cost|ars }} c/u{% endif %}{% if prod.notes %} · {{ prod.notes }}{% endif %}</span></div><form method="post" onsubmit="return confirm('¿Borrar esta producción? Los ingredientes vuelven al stock.')">{% csrf_token %}<input type="hidden" name="action" value="production_delete"><input type="hidden" name="production_id" value="{{ prod.id }}"><button class="mini-btn danger" type="submit" title="Borrar producción">X</button></form></div>{% endfor %}</div>{% endif %}
+                {% else %}
+                <p class="muted">Primero cargá la receta de lo que elaborás: pestaña <a href="?tab=productos"><u>Productos</u></a> → botón <b>Receta</b>.</p>
+                {% endif %}
+              </form>
             </div>
           </section>
           <aside class="panel">
@@ -182,7 +237,7 @@
             <div>
               <h1>Métricas del negocio</h1>
               <p>{{ period.label }} · comparado con {{ previous_period.label }}</p>
-              <div class="range-tabs" style="justify-content:flex-start;margin-top:8px">
+              <div class="range-tabs cur-tabs" style="margin-top:8px">
                 <a class="range-tab {% if money.currency == 'ARS' %}active{% endif %}" href="?tab=metricas&rango={{ period.key }}&moneda=ARS">Pesos</a>
                 <a class="range-tab {% if money.currency == 'USD' %}active{% endif %}" href="?tab=metricas&rango={{ period.key }}&moneda=USD">USD blue</a>
               </div>
@@ -193,6 +248,7 @@
               <a class="range-tab {% if period.key == '12m' %}active{% endif %}" href="?tab=metricas&rango=12m">1 año</a>
               <a class="range-tab {% if period.key == 'ytd' %}active{% endif %}" href="?tab=metricas&rango=ytd">Año actual</a>
             </div>
+            <button class="btn filter-toggle" type="button" data-filter-toggle aria-expanded="false">Elegir meses ▾</button>
             <form class="filters" method="get">
               <input type="hidden" name="tab" value="metricas">
               <label class="field"><span>Año</span><select name="anio" multiple>{% for year in available_years %}<option value="{{ year }}" {% if year in period.years %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
@@ -225,8 +281,8 @@
             <div class="insight"><span>A cobrar (ventas del período)</span><strong>{{ totals.unpaid|money:sym }}</strong><small>Detalle en Cuenta corriente</small></div>
           </div>
           <div class="charts">
-            <div class="chart main viz">
-              <div class="viz-head"><h3>Ventas, costos y resultado por mes</h3><button class="mini-btn" type="button" data-table-toggle="monthlyTable" aria-expanded="false">Ver tabla</button></div>
+            <div class="chart main viz viz-dark">
+              <div class="viz-head"><div><h3>Ventas, costos y resultado por mes</h3><div class="viz-now" id="vizNow"></div></div><button class="mini-btn" type="button" data-table-toggle="monthlyTable" aria-expanded="false">Ver tabla</button></div>
               <div class="viz-legend" aria-hidden="true"><span><i class="key s1"></i>Ventas</span><span><i class="key s2"></i>Costos</span><span><i class="key line s3"></i>Resultado (ventas − costos)</span></div>
               {% if charts.monthly_json %}<div class="mchart" id="monthlyChart" role="group" aria-label="Ventas, costos y resultado por mes. Detalle en Ver tabla."></div>{% else %}<p class="muted">Sin datos en el período.</p>{% endif %}
               <div class="sheet viz-table" id="monthlyTable" hidden><table><thead><tr><th>Mes</th><th class="right">Ventas</th><th class="right">Costos</th><th class="right">Resultado</th></tr></thead><tbody>{% for row in charts.monthly_rows %}<tr><td>{{ row.long_label }}</td><td class="right">{{ row.sales|money:sym }}</td><td class="right">{{ row.costs|money:sym }}</td><td class="right">{{ row.result|money:sym }}</td></tr>{% endfor %}</tbody></table></div>
@@ -318,15 +374,15 @@
                 <tbody>
                   {% for row in product_rows %}
                   <tr class="{% if not row.product.active %}row-off{% endif %}">
-                    <td><strong>{{ row.product.name }}</strong>{% if not row.product.active %} <span class="muted">(inactivo)</span>{% endif %}</td>
+                    <td><strong>{{ row.product.name }}</strong>{% if not row.product.active %} <span class="muted">(inactivo)</span>{% endif %}{% if not row.resale and row.recipe %} <a class="mini-btn" href="{% url 'pyme_recipe' business.slug row.product.id %}" title="Ver o editar la receta">Receta</a>{% endif %}</td>
                     <td>
                       <form class="inline-price" method="post">
                         {% csrf_token %}<input type="hidden" name="action" value="product_update"><input type="hidden" name="product_id" value="{{ row.product.id }}">
                         <select name="kind" onchange="this.form.submit()" aria-label="Tipo de {{ row.product.name }}">{% for value, label in kind_choices %}<option value="{{ value }}" {% if row.product.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
                       </form>
                     </td>
-                    <td class="right">{% if row.resale %}{% if row.stock < 0 %}<span class="num-bad" title="Se vendió más de lo que se cargó como comprado">{{ row.stock|qty }} {{ row.unit }}</span>{% else %}{{ row.stock|qty }} {{ row.unit }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
-                    <td class="right">{% if row.avg_cost is not None %}{{ row.avg_cost|ars }}/{{ row.unit }}{% elif row.resale %}<span class="num-warn" title="Carga una compra de este producto en Costo">sin compras</span>{% else %}<span class="muted" title="Se calcula con la receta (proximamente)">receta</span>{% endif %}</td>
+                    <td class="right">{% if row.stock is not None %}{% if row.stock < 0 %}<span class="num-bad" title="Se vendió más de lo que se cargó como comprado">{{ row.stock|qty }} {{ row.unit }}</span>{% else %}{{ row.stock|qty }} {{ row.unit }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="right">{% if row.avg_cost is not None %}{{ row.avg_cost|ars }}/{{ row.unit }}{% elif row.resale %}<span class="num-warn" title="Carga una compra de este producto en Costo">sin compras</span>{% elif row.recipe %}<a class="num-warn" href="{% url 'pyme_recipe' business.slug row.product.id %}" title="Faltan compras de algún ingrediente">receta incompleta</a>{% else %}<a class="mini-btn" href="{% url 'pyme_recipe' business.slug row.product.id %}">Cargar receta</a>{% endif %}</td>
                     <td class="right">{% if row.avg_price is not None %}{{ row.avg_price|ars }}{% else %}<span class="muted">—</span>{% endif %}</td>
                     <td class="right">{% if row.unit_margin is not None %}<span class="{% if row.unit_margin < 0 %}num-bad{% else %}num-ok{% endif %}">{{ row.unit_margin|ars }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
                     <td class="right">{% if row.margin_pct is not None %}<span class="{% if row.margin_pct < 0 %}num-bad{% elif row.margin_pct < 15 %}num-warn{% else %}num-ok{% endif %}">{{ row.margin_pct|floatformat:0 }}%</span>{% else %}<span class="muted">—</span>{% endif %}</td>
@@ -436,7 +492,7 @@
                     <td>{% if row.empty %}<span class="pill bad">Sin stock</span>{% elif row.low %}<span class="pill warn">Bajo</span>{% else %}<span class="pill">OK</span>{% endif %}</td>
                     <td class="right">{% if row.unit_cost %}{{ row.unit_cost|ars }} / {{ row.supply.unit }}{% else %}—{% endif %}</td>
                     <td class="right">{% if row.value %}{{ row.value|ars }}{% else %}—{% endif %}</td>
-                    <td><form class="inline-price" method="post" style="justify-content:flex-start">{% csrf_token %}<input type="hidden" name="action" value="supply_update"><input type="hidden" name="supply_id" value="{{ row.supply.id }}"><input type="hidden" name="active" value="on"><input name="min_stock" value="{{ row.supply.min_stock|floatformat:'-3' }}" inputmode="decimal" style="width:80px" aria-label="Mínimo"><button class="mini-btn" type="submit" title="Guardar mínimo">OK</button></form></td>
+                    <td><form class="inline-price" method="post" style="justify-content:flex-start">{% csrf_token %}<input type="hidden" name="action" value="supply_update"><input type="hidden" name="supply_id" value="{{ row.supply.id }}"><input type="hidden" name="active" value="on"><input name="min_stock" value="{{ row.supply.min_stock|plainqty }}" inputmode="decimal" style="width:80px" aria-label="Mínimo"><button class="mini-btn" type="submit" title="Guardar mínimo">OK</button></form></td>
                   </tr>
                   {% empty %}
                   <tr><td colspan="7">Todavia no hay insumos. Agrega el primero abajo (ej: Harina en kg).</td></tr>
@@ -578,7 +634,7 @@
     setSection(new URLSearchParams(location.search).get("tab")||"carga");
     const tabs=document.querySelectorAll(".tab");
     function filterBook(kind){document.querySelectorAll("[data-book-row]").forEach(row=>row.hidden=row.dataset.bookRow!==kind);document.querySelectorAll("[data-book-empty-kind]").forEach(row=>row.hidden=row.dataset.bookEmptyKind!==kind)}
-    tabs.forEach(btn=>btn.addEventListener("click",()=>{tabs.forEach(x=>x.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".tab-panel").forEach(p=>p.hidden=p.id!==btn.dataset.tab);filterBook(btn.dataset.tab==="cost"?"cost":"sale")}));
+    tabs.forEach(btn=>btn.addEventListener("click",()=>{tabs.forEach(x=>x.classList.remove("active"));btn.classList.add("active");document.querySelectorAll(".tab-panel").forEach(p=>p.hidden=p.id!==btn.dataset.tab);filterBook(btn.dataset.tab==="sale"?"sale":"cost")}));
     filterBook("sale");
     const productPrices=JSON.parse($("productPricesData").textContent);
     const clientPrices=JSON.parse($("clientPricesData").textContent);
@@ -626,6 +682,13 @@
     document.querySelectorAll("form[method=post]").forEach(form=>form.addEventListener("submit",e=>{if(e.defaultPrevented)return;form.querySelectorAll("button[type=submit]").forEach(b=>{b.classList.add("loading");setTimeout(()=>b.disabled=true,0)})}));
     document.querySelectorAll("[data-save-button]").forEach(btn=>btn.addEventListener("click",()=>{try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type="sine";osc.frequency.value=740;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.02);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.16);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.17)}catch(e){}}));
     calc();
+    // ---- Compra y produccion: unidad y precio por unidad ----
+    (function(){
+      const item=$("purchaseItem"),qtyEl=$("purchaseQty"),amt=$("purchaseAmount"),each=$("purchaseUnitPrice"),u=$("purchaseUnit");
+      function upd(){if(!item)return;const opt=item.selectedOptions[0];u.textContent=opt&&opt.dataset.unit?opt.dataset.unit:"";const q=cleanQty(qtyEl.value),a=clean(amt.value);each.value=q&&a?"$ "+Math.round(a/q).toLocaleString("es-AR")+(u.textContent?" / "+u.textContent:""):""}
+      [item,qtyEl,amt].forEach(el=>el&&el.addEventListener("input",upd));item&&item.addEventListener("change",upd);upd();
+      const pp=$("productionProduct"),pu=$("productionUnit");function pupd(){if(pp)pu.textContent=pp.selectedOptions[0]?.dataset.unit||""}pp&&pp.addEventListener("change",pupd);pupd();
+    })();
     // ================= Graficos de metricas =================
     (function(){
       const SYM="{{ money.symbol|default:'$'|escapejs }}";
@@ -635,8 +698,14 @@
       const el=(tag,attrs,parent)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);parent&&parent.appendChild(n);return n};
       function niceStep(range,n){const raw=range/n||1,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
       function barPath(x,w,y0,y1){const up=y1<y0,h=Math.abs(y0-y1),r=Math.min(4,w/2,h);if(h<.5)return "";if(up)return`M${x},${y0}V${y1+r}Q${x},${y1} ${x+r},${y1}H${x+w-r}Q${x+w},${y1} ${x+w},${y1+r}V${y0}Z`;return`M${x},${y0}V${y1-r}Q${x},${y1} ${x+r},${y1}H${x+w-r}Q${x+w},${y1} ${x+w},${y1-r}V${y0}Z`}
-      // ---- Mensual: columnas Ventas/Costos + linea Resultado, un solo eje en pesos ----
+      // ---- Mensual: columnas Ventas/Costos + linea Resultado, un solo eje en pesos (tarjeta oscura) ----
       const mBox=$("monthlyChart"), mData=JSON.parse(($("monthlyChartData")||{}).textContent||"[]");
+      // Curva monotona (Fritsch-Carlson): suave pero sin pasarse de los valores reales.
+      function smooth(p){const n=p.length;if(n<3)return "M"+p.map(q=>q.join(",")).join("L");const dx=[],dy=[],m=[],t=new Array(n);for(let i=0;i<n-1;i++){dx[i]=p[i+1][0]-p[i][0];dy[i]=p[i+1][1]-p[i][1];m[i]=dy[i]/dx[i]}t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=0;t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],h=a*a+b*b;if(h>9){const k=3/Math.sqrt(h);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}let d=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<n-1;i++){const h=dx[i]/3;d+=`C${p[i][0]+h},${p[i][1]+t[i]*h} ${p[i+1][0]-h},${p[i+1][1]-t[i+1]*h} ${p[i+1][0]},${p[i+1][1]}`}return d}
+      function nowSummary(){const box=$("vizNow");if(!box||!mData.length)return;let li=mData.length-1;while(li>0&&!mData[li].sales&&!mData[li].costs)li--;const d=mData[li],prev=mData[li-1];box.textContent="";
+        const add=(label,val,delta)=>{const sp=document.createElement("span");sp.append(label);const b=document.createElement("b");b.textContent=compact(val);sp.appendChild(b);if(delta!==null&&isFinite(delta)){const t=document.createElement("small");t.className=delta>=0?"up":"down";t.textContent=" "+(delta>=0?"▲":"▼")+Math.abs(Math.round(delta))+"%";sp.appendChild(t)}box.appendChild(sp)};
+        const ch=(a,b)=>b?((a-b)/Math.abs(b))*100:null;
+        add(d.long+" · ventas",d.sales,prev?ch(d.sales,prev.sales):null);add("resultado",d.result,prev?ch(d.result,prev.result):null)}
       function drawMonthly(){
         if(!mBox||!mData.length)return;
         mBox.textContent="";
@@ -645,32 +714,40 @@
         let max=Math.max(0,...vals),min=Math.min(0,...vals);if(max===min)max=1;
         const step=niceStep(max-min,4),top=Math.ceil(max/step)*step,bot=Math.floor(min/step)*step;
         const ticks=[];for(let t=bot;t<=top+step/2;t+=step)ticks.push(t);
-        const mL=Math.max(...ticks.map(t=>compact(t).length))*6.4+14,mR=14,mT=22,mB=28;
+        const mL=Math.max(...ticks.map(t=>compact(t).length))*6.4+14,mR=14,mT=16,mB=28;
         const y=v=>mT+(top-v)/(top-bot)*(H-mT-mB),band=(W-mL-mR)/n;
         const svg=el("svg",{width:W,height:H,role:"presentation"},mBox);
+        const defs=el("defs",{},svg);
+        const grad=(id,color,a1,a2)=>{const g=el("linearGradient",{id,x1:0,y1:0,x2:0,y2:1},defs);el("stop",{offset:"0%","stop-color":color,"stop-opacity":a1},g);el("stop",{offset:"100%","stop-color":color,"stop-opacity":a2},g)};
+        grad("gS1","#338ced",1,.45);grad("gS2","#e76624",1,.45);grad("gArea","#00a888",.28,0);
+        const glow=el("filter",{id:"gGlow",x:"-20%",y:"-20%",width:"140%",height:"140%"},defs);el("feGaussianBlur",{stdDeviation:3,result:"b"},glow);const mg=el("feMerge",{},glow);el("feMergeNode",{in:"b"},mg);el("feMergeNode",{in:"SourceGraphic"},mg);
         ticks.forEach(t=>{el("line",{x1:mL,x2:W-mR,y1:y(t),y2:y(t),stroke:t===0?"var(--v-axis)":"var(--v-grid)","stroke-width":1,"shape-rendering":"crispEdges"},svg);const tx=el("text",{x:mL-8,y:y(t)+4,"text-anchor":"end","font-size":11,fill:"var(--v-ink2)","font-variant-numeric":"tabular-nums"},svg);tx.textContent=compact(t)});
-        const bw=Math.max(3,Math.min(24,(band-12)/2)),every=Math.ceil(n/Math.max(1,Math.floor((W-mL-mR)/58)));
-        const hits=el("g",{},svg),marks=el("g",{},svg);
+        const bw=Math.max(3,Math.min(18,(band-14)/2)),every=Math.ceil(n/Math.max(1,Math.floor((W-mL-mR)/58)));
+        const cross=el("line",{x1:0,x2:0,y1:mT,y2:H-mB,stroke:"rgba(255,255,255,.28)","stroke-width":1,visibility:"hidden"},svg);
+        const hits=el("g",{},svg),under=el("g",{},svg),marks=el("g",{},svg);
         const pts=mData.map((d,i)=>{const cx=mL+band*(i+.5);
-          el("path",{d:barPath(cx-bw-1,bw,y(0),y(d.sales)),fill:"var(--s1)"},marks);
-          el("path",{d:barPath(cx+1,bw,y(0),y(d.costs)),fill:"var(--s2)"},marks);
+          const b1=el("path",{d:barPath(cx-bw-1,bw,y(0),y(d.sales)),fill:"url(#gS1)",class:"mbar"},marks);b1.style.animationDelay=(i*45)+"ms";
+          const b2=el("path",{d:barPath(cx+1,bw,y(0),y(d.costs)),fill:"url(#gS2)",class:"mbar"},marks);b2.style.animationDelay=(i*45+30)+"ms";
           if((n-1-i)%every===0){const lx=el("text",{x:cx,y:H-8,"text-anchor":"middle","font-size":11,fill:"var(--v-ink2)"},svg);lx.textContent=d.label}
           return[cx,y(d.result)]});
-        el("polyline",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:"var(--s3)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"},marks);
-        pts.forEach(([x,yy])=>el("circle",{cx:x,cy:yy,r:4,fill:"var(--s3)",stroke:"#fff","stroke-width":2},marks));
-        // etiqueta directa selectiva: solo el resultado del ultimo mes
+        const curve=smooth(pts);
+        el("path",{d:curve+`L${pts[n-1][0]},${y(Math.max(bot,0))}L${pts[0][0]},${y(Math.max(bot,0))}Z`,fill:"url(#gArea)",class:"mdot"},under);
+        const line=el("path",{d:curve,fill:"none",stroke:"var(--s3)","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round",filter:"url(#gGlow)",class:"mline"},marks);
+        const len=line.getTotalLength?line.getTotalLength():0;line.style.setProperty("--len",len);line.style.strokeDasharray=len;
+        const dots=pts.map(([x,yy],i)=>{const c=el("circle",{cx:x,cy:yy,r:4,fill:"var(--s3)",stroke:"var(--v-surface)","stroke-width":2,class:"mdot"},marks);c.style.animationDelay=(600+i*40)+"ms";return c});
         let li=n-1;while(li>0&&!mData[li].sales&&!mData[li].costs)li--;
-        if(mData[li].sales||mData[li].costs){const[lx,ly]=pts[li],txt="Resultado "+compact(mData[li].result),room=W-mR-(lx+bw+8),fits=room>txt.length*6.8;
-          const lab=el("text",{x:fits?lx+bw+8:lx+bw,y:fits?ly+4:ly-14,"text-anchor":fits?"start":"end","font-size":12,"font-weight":800,fill:"var(--v-ink)",stroke:"#fff","stroke-width":4,"paint-order":"stroke","stroke-linejoin":"round"},svg);lab.textContent=txt}
-        // tooltip por mes (el mes entero es el objetivo; tambien con teclado)
+        if(mData[li].sales||mData[li].costs){const[lx,ly]=pts[li],txt=compact(mData[li].result),room=W-mR-(lx+bw+8),fits=room>txt.length*7.5;
+          const lab=el("text",{x:fits?lx+bw+8:lx+bw,y:fits?ly+4:ly-14,"text-anchor":fits?"start":"end","font-size":12,"font-weight":800,fill:"var(--v-ink)",stroke:"var(--v-surface)","stroke-width":4,"paint-order":"stroke","stroke-linejoin":"round"},svg);lab.textContent=txt}
         const tip=document.createElement("div");tip.className="viz-tip";tip.hidden=true;mBox.appendChild(tip);
-        function show(i,rect){const d=mData[i];tip.textContent="";const t=document.createElement("div");t.className="t";t.textContent=d.long;tip.appendChild(t);
-          [["Ventas",d.sales,"s1",""],["Costos",d.costs,"s2",""],["Resultado",d.result,"s3","line"]].forEach(([name,v,cls,shape])=>{const r=document.createElement("div");r.className="r";const k=document.createElement("i");k.className="key "+cls+" "+shape;const b=document.createElement("b");b.textContent=fullMoney(v);const s=document.createElement("span");s.textContent=name;r.append(k,b,s);tip.appendChild(r)});
-          tip.hidden=false;hits.querySelectorAll(".hit").forEach((h,j)=>h.classList.toggle("on",j===i));
-          const cx=mL+band*(i+.5),tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,cx+12+tw>W?cx-tw-12:cx+12))+"px";tip.style.top=mT+"px"}
-        function hide(){tip.hidden=true;hits.querySelectorAll(".hit").forEach(h=>h.classList.remove("on"))}
+        function show(i){const d=mData[i];tip.textContent="";const t=document.createElement("div");t.className="t";t.textContent=d.long;tip.appendChild(t);
+          [["Ventas",d.sales,"s1",""],["Costos",d.costs,"s2",""],["Resultado",d.result,"s3","line"]].forEach(([name,v,cls,shape])=>{const r=document.createElement("div");r.className="r";const k=document.createElement("i");k.className="key "+cls+" "+shape;const b=document.createElement("b");b.textContent=fullMoney(v);const sp=document.createElement("span");sp.textContent=name;r.append(k,b,sp);tip.appendChild(r)});
+          tip.hidden=false;const cx=mL+band*(i+.5);cross.setAttribute("x1",cx);cross.setAttribute("x2",cx);cross.setAttribute("visibility","visible");
+          dots.forEach((c,j)=>c.setAttribute("r",j===i?6:4));
+          const tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,cx+14+tw>W?cx-tw-14:cx+14))+"px";tip.style.top=mT+"px"}
+        function hide(){tip.hidden=true;cross.setAttribute("visibility","hidden");dots.forEach(c=>c.setAttribute("r",4))}
         mData.forEach((d,i)=>{const h=el("rect",{class:"hit",x:mL+band*i,y:mT,width:band,height:H-mT-mB,tabindex:0,"aria-label":`${d.long}: ventas ${fullMoney(d.sales)}, costos ${fullMoney(d.costs)}, resultado ${fullMoney(d.result)}`},hits);
           h.addEventListener("pointerenter",()=>show(i));h.addEventListener("focus",()=>show(i));h.addEventListener("pointerleave",hide);h.addEventListener("blur",hide)});
+        nowSummary();
       }
       // ---- Ganancia bruta por producto: barras horizontales, una serie ----
       const pBox=$("productChart"), pData=JSON.parse(($("productChartData")||{}).textContent||"[]");
@@ -683,6 +760,7 @@
           const v=document.createElement("span");v.className="v";v.textContent=fullMoney(d.value);
           row.append(n,tr,v);pBox.appendChild(row)});
       }
+      document.querySelectorAll("[data-filter-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const f=btn.nextElementSibling;const open=f.classList.toggle("open");btn.setAttribute("aria-expanded",String(open));btn.textContent=open?"Ocultar meses ▴":"Elegir meses ▾"}));
       document.querySelectorAll("[data-table-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const t=$(btn.dataset.tableToggle);t.hidden=!t.hidden;btn.setAttribute("aria-expanded",String(!t.hidden));btn.textContent=t.hidden?"Ver tabla":"Ocultar tabla"}));
       const redraw=()=>{const sec=$("metricas");if(sec&&!sec.hidden){drawMonthly();drawProducts()}};
       appTabs.forEach(b=>b.addEventListener("click",()=>requestAnimationFrame(redraw)));

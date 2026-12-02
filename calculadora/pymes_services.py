@@ -764,10 +764,13 @@ def product_margins(business, period, today):
     def by_product(queryset, **sums):
         return {row.pop("product_id"): row for row in queryset.values("product_id").annotate(**sums)}
 
+    from .models import PymeProduction
+
     purchases = PymeCost.objects.filter(business=business, product__isnull=False, product_quantity__gt=0)
     bought = by_product(purchases, qty=Sum("product_quantity"))
-    recent = by_product(purchases.filter(date__gt=today - timedelta(days=COST_WINDOW_DAYS)), qty=Sum("product_quantity"), amount=Sum("amount"))
-    all_time = by_product(purchases, qty=Sum("product_quantity"), amount=Sum("amount"))
+    product_costs = product_avg_costs(business, today)
+    supply_costs = supply_unit_costs(business)
+    produced = by_product(PymeProduction.objects.filter(business=business), qty=Sum("quantity"))
     sold = by_product(PymeSale.objects.filter(business=business, product__isnull=False), qty=Sum("quantity"))
     adjusted = by_product(PymeProductAdjustment.objects.filter(business=business), qty=Sum("quantity"))
     in_period = by_product(
@@ -776,20 +779,26 @@ def product_margins(business, period, today):
     )
 
     rows = []
-    for product in business.products.filter(counts_as_unit=True).order_by("-active", "name"):
+    products = business.products.filter(counts_as_unit=True).prefetch_related("recipe_lines__supply", "recipe_lines__ingredient")
+    for product in products.order_by("-active", "name"):
         period_row = in_period.get(product.id, {})
         if not product.active and not period_row:
             continue
         resale = product.kind == PymeProduct.RESALE
-        source = recent.get(product.id) or all_time.get(product.id)
-        avg_cost = source["amount"] / source["qty"] if source and source["qty"] else None
+        recipe = None
+        if resale:
+            avg_cost = product_costs.get(product.id)
+        else:
+            recipe = recipe_breakdown(product, supply_costs, product_costs)
+            avg_cost = recipe["unit_cost"] if recipe and not recipe["missing"] else None
         qty = period_row.get("qty") or ZERO
         amount = period_row.get("amount") or ZERO
         avg_price = amount / qty if qty else None
         unit_margin = avg_price - avg_cost if avg_price is not None and avg_cost is not None else None
         stock = None
-        if resale:
-            stock = (bought.get(product.id, {}).get("qty") or ZERO) - (sold.get(product.id, {}).get("qty") or ZERO) + (adjusted.get(product.id, {}).get("qty") or ZERO)
+        incoming = bought.get(product.id, {}).get("qty") if resale else produced.get(product.id, {}).get("qty")
+        if resale or incoming:
+            stock = (incoming or ZERO) - (sold.get(product.id, {}).get("qty") or ZERO) + (adjusted.get(product.id, {}).get("qty") or ZERO)
         rows.append({
             "product": product,
             "resale": resale,
@@ -804,6 +813,7 @@ def product_margins(business, period, today):
             "sales": amount,
             "gross_profit": amount - qty * avg_cost if avg_cost is not None else None,
             "no_purchases": resale and avg_cost is None,
+            "recipe": recipe,
         })
     rows.sort(key=lambda row: (not row["product"].active, -(row["sales"] or ZERO)))
     return rows
@@ -817,3 +827,61 @@ def product_stock(product):
     sold = PymeSale.objects.filter(product=product).aggregate(v=Sum("quantity"))["v"] or ZERO
     adjusted = PymeProductAdjustment.objects.filter(product=product).aggregate(v=Sum("quantity"))["v"] or ZERO
     return bought - sold + adjusted
+
+
+# ============================================================
+# Recetas: costo de cada ingrediente y de la receta
+# ============================================================
+
+
+def product_avg_costs(business, today):
+    """Costo promedio por unidad de cada producto de reventa: compras de los ultimos 90 dias (si no, de todas)."""
+    from .models import PymeCost
+
+    purchases = PymeCost.objects.filter(business=business, product__isnull=False, product_quantity__gt=0)
+    costs = {}
+    for queryset in (purchases, purchases.filter(date__gt=today - timedelta(days=COST_WINDOW_DAYS))):
+        for row in queryset.values("product_id").annotate(qty=Sum("product_quantity"), amount=Sum("amount")):
+            if row["qty"]:
+                costs[row["product_id"]] = row["amount"] / row["qty"]
+    return costs
+
+
+def supply_unit_costs(business):
+    """Costo por unidad de cada insumo segun su ultima compra cargada."""
+    from .models import PymeStockMovement
+
+    last_purchase = PymeStockMovement.objects.filter(
+        supply=OuterRef("pk"), kind=PymeStockMovement.IN, cost__isnull=False,
+        deleted_at__isnull=True, cost__deleted_at__isnull=True, quantity__gt=0,
+    ).order_by("-date", "-created_at")
+    costs = {}
+    for supply in business.supplies.annotate(
+        amount=Subquery(last_purchase.values("cost__amount")[:1]), qty=Subquery(last_purchase.values("quantity")[:1]),
+    ):
+        if supply.qty:
+            costs[supply.id] = supply.amount / supply.qty
+    return costs
+
+
+def recipe_breakdown(product, supply_costs, product_costs):
+    """Desglose de la receta: costo de cada ingrediente, total por tanda y costo por unidad. None si no tiene receta."""
+    lines = list(product.recipe_lines.all())
+    if not lines or not product.recipe_yield:
+        return None
+    rows, total, missing = [], product.recipe_extra_cost or ZERO, False
+    for line in lines:
+        unit_cost = supply_costs.get(line.supply_id) if line.supply_id else product_costs.get(line.ingredient_id)
+        subtotal = unit_cost * line.quantity if unit_cost is not None else None
+        missing = missing or subtotal is None
+        total += subtotal or ZERO
+        rows.append({"line": line, "name": line.name, "unit": line.unit, "quantity": line.quantity,
+                     "unit_cost": unit_cost, "subtotal": subtotal})
+    return {
+        "lines": rows,
+        "extra": product.recipe_extra_cost or ZERO,
+        "total": total,
+        "yield": product.recipe_yield,
+        "unit_cost": total / product.recipe_yield,
+        "missing": missing,
+    }

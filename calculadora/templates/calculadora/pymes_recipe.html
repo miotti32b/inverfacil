@@ -1,0 +1,140 @@
+{% load naif_format %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receta · {{ product.name }} · {{ business.name }}</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    :root{--red:{{ business.color_primary }};--red-dark:{{ business.color_primary_dark }};--gold:{{ business.color_accent }};--gold-2:{{ business.color_accent_soft }};--ink:#201611;--muted:#776b5e;--line:#eadfbd;--soft:#fff3cf;--ok:#087443;--bad:#b42318;--warn:#b45309;--shadow:0 14px 36px rgba(82,28,0,.12)}
+    body{margin:0;background:linear-gradient(180deg,#fff7df,#fffaf0 38%,#f7efe0);color:var(--ink);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit;text-decoration:none}button,input,select{font:inherit}h1,h2,h3,p{margin-top:0}.muted{color:var(--muted)}
+    .top{position:sticky;top:0;z-index:10;background:var(--red);border-bottom:3px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+    .top-inner{max-width:1000px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;color:var(--gold-2);font-weight:950}
+    .top-inner img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid var(--gold)}
+    .brand{display:flex;align-items:center;gap:10px}
+    .wrap{max-width:1000px;margin:0 auto;padding:18px}
+    .btn{border:1px solid var(--line);border-radius:8px;background:#fffaf0;color:var(--ink);padding:10px 14px;font-weight:900;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px}
+    .btn.primary{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.btn.gold{background:var(--gold);border-color:var(--gold);color:#3a1d0b}.btn.small{padding:7px 10px;font-size:13px}.btn.full{width:100%}
+    .messages{display:grid;gap:8px;margin-bottom:12px}.message{border:1px solid #bde8cb;background:#eefbf3;color:var(--ok);border-radius:8px;padding:10px 12px;font-weight:850}.message.error{border-color:#f5c2bd;background:#fff1f0;color:var(--bad)}
+    .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px;align-items:start}
+    .panel{background:#fffdf7;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+    .panel-head{padding:14px 16px;border-bottom:1px solid var(--line)}.panel-head h2{margin:0 0 3px;font-size:17px}.panel-head p{margin:0;color:var(--muted);font-size:13px}
+    .panel-body{padding:16px}
+    .field{display:grid;gap:6px;margin-bottom:12px}.field span{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.07em}
+    input,select{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:10px 12px;outline:none}input:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(0,0,0,.06)}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .ing-head,.ing{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 34px;gap:8px;align-items:center}
+    .ing-head span{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.07em}
+    .ings{display:grid;gap:8px;margin-bottom:10px}
+    .qty{position:relative}.qty em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;font-weight:900;color:var(--muted);pointer-events:none}.qty input{padding-right:40px}
+    .x{width:34px;height:38px;border:1px solid #f5c2bd;border-radius:8px;background:#fff1f0;color:var(--bad);font-weight:950;cursor:pointer}
+    .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+    table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{font-size:10px;color:#6b4f16;text-transform:uppercase;letter-spacing:.07em}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+    .tot td{font-weight:900;border-bottom:0}
+    .hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+    .stat{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px}.stat span{display:block;font-size:10px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.07em}.stat strong{display:block;font-size:22px;margin-top:4px}.stat small{color:var(--muted);font-size:12px}
+    .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+    .missing{color:var(--warn);font-weight:800}
+    @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="top-inner">
+    <a class="brand" href="{{ urls.erp }}?tab=productos">{% if business.logo_src %}<img src="{{ business.logo_src }}" alt="">{% endif %}<span>Receta</span></a>
+    <a class="btn gold small" href="{{ urls.erp }}?tab=productos">Volver a Productos</a>
+  </div></header>
+  <main class="wrap">
+    <h1 style="margin-bottom:4px">{{ product.name }}</h1>
+    <p class="muted" style="margin-bottom:16px">Cargá qué lleva una tanda y cuánto rinde. Con los precios de tus últimas compras calculamos el costo por {{ unit_label }} y tu margen.</p>
+    {% if messages %}<div class="messages">{% for message in messages %}<div class="message {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>{% endfor %}</div>{% endif %}
+
+    <div class="grid">
+      <div>
+        <form class="panel" method="post" id="recipeForm">
+          {% csrf_token %}<input type="hidden" name="action" value="recipe_save">
+          <div class="panel-head"><h2>Ingredientes de una tanda</h2><p>Insumos (pan rallado, huevo…) o productos que también revendés (pechuga…).</p></div>
+          <div class="panel-body">
+            <div class="ing-head"><span>Ingrediente</span><span>Cantidad</span><span></span></div>
+            <div class="ings" id="ings">
+              {% for line in lines %}
+              <div class="ing" data-ing>
+                <select name="ing_item" data-ing-item aria-label="Ingrediente">
+                  <option value="">Elegí…</option>
+                  <optgroup label="Insumos">{% for s in supplies %}<option value="s:{{ s.id }}" data-unit="{{ s.unit }}" {% if line.supply_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</optgroup>
+                  <optgroup label="Productos de reventa">{% for p in resale_products %}<option value="p:{{ p.id }}" data-unit="{% if p.sale_unit == 'kg' %}kg{% else %}u{% endif %}" {% if line.ingredient_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</optgroup>
+                </select>
+                <label class="qty"><input name="ing_qty" value="{{ line.quantity|plainqty }}" inputmode="decimal" placeholder="0" aria-label="Cantidad"><em data-ing-unit></em></label>
+                <button class="x" type="button" data-ing-remove title="Quitar">X</button>
+              </div>
+              {% empty %}
+              <div class="ing" data-ing>
+                <select name="ing_item" data-ing-item aria-label="Ingrediente">
+                  <option value="">Elegí…</option>
+                  <optgroup label="Insumos">{% for s in supplies %}<option value="s:{{ s.id }}" data-unit="{{ s.unit }}">{{ s.name }}</option>{% endfor %}</optgroup>
+                  <optgroup label="Productos de reventa">{% for p in resale_products %}<option value="p:{{ p.id }}" data-unit="{% if p.sale_unit == 'kg' %}kg{% else %}u{% endif %}">{{ p.name }}</option>{% endfor %}</optgroup>
+                </select>
+                <label class="qty"><input name="ing_qty" inputmode="decimal" placeholder="0" aria-label="Cantidad"><em data-ing-unit></em></label>
+                <button class="x" type="button" data-ing-remove title="Quitar">X</button>
+              </div>
+              {% endfor %}
+            </div>
+            <button class="btn small" type="button" id="addIng">+ Agregar ingrediente</button>
+            <div class="two" style="margin-top:16px">
+              <label class="field"><span>La tanda rinde ({{ unit_label }})</span><input name="recipe_yield" value="{% if product.recipe_yield %}{{ product.recipe_yield|plainqty }}{% endif %}" inputmode="decimal" placeholder="Ej: 5" required></label>
+              <label class="field"><span>Otros gastos por tanda</span><input name="recipe_extra_cost" value="{% if product.recipe_extra_cost %}{{ product.recipe_extra_cost|floatformat:0 }}{% endif %}" inputmode="decimal" placeholder="Gas, mano de obra, bolsas"></label>
+            </div>
+            <button class="btn primary full" type="submit">Guardar receta</button>
+          </div>
+        </form>
+
+        <form class="panel" method="post">
+          {% csrf_token %}<input type="hidden" name="action" value="supply_new">
+          <div class="panel-head"><h2>¿Falta un insumo?</h2><p>Agregalo acá y aparece en la lista de ingredientes.</p></div>
+          <div class="panel-body two">
+            <label class="field"><span>Nombre</span><input name="supply_name" placeholder="Ej: Pan rallado" required></label>
+            <label class="field"><span>Se mide en</span><select name="unit">{% for value, label in supply_units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+            <button class="btn full" type="submit" style="grid-column:1/-1">Agregar insumo</button>
+          </div>
+        </form>
+      </div>
+
+      <aside>
+        {% if recipe %}
+        <div class="hero">
+          <div class="stat"><span>Costo por {{ unit_label }}</span><strong>{% if recipe.missing %}<span class="missing">incompleto</span>{% else %}{{ recipe.unit_cost|ars }}{% endif %}</strong><small>Tanda: {{ recipe.total|ars }} · rinde {{ recipe.yield|qty }} {{ unit_label }}</small></div>
+          <div class="stat"><span>Margen (precio minorista)</span><strong class="{% if margin_pct is None %}muted{% elif margin_pct < 0 %}bad{% elif margin_pct < 15 %}warn{% else %}ok{% endif %}">{% if margin is not None %}{{ margin_pct|floatformat:0 }}%{% else %}—{% endif %}</strong><small>{% if margin is not None %}{{ margin|ars }} por {{ unit_label }} · precio {{ product.suggested_price|ars }}{% elif not product.suggested_price %}Cargá el precio en Mi marca → Precios{% else %}Faltan costos de ingredientes{% endif %}</small></div>
+        </div>
+        <section class="panel">
+          <div class="panel-head"><h2>De dónde sale el costo</h2><p>Precio de la última compra de cada insumo y promedio de 90 días de lo que revendés.</p></div>
+          <div class="panel-body">
+            <table>
+              <thead><tr><th>Ingrediente</th><th class="r">Cantidad</th><th class="r">Costo</th><th class="r">Subtotal</th></tr></thead>
+              <tbody>
+                {% for row in recipe.lines %}
+                <tr><td>{{ row.name }}</td><td class="r">{{ row.quantity|qty }} {{ row.unit }}</td><td class="r">{% if row.unit_cost is not None %}{{ row.unit_cost|ars }}/{{ row.unit }}{% else %}<span class="missing" title="Cargá una compra de este ingrediente en Carga diaria → Compra">sin compra</span>{% endif %}</td><td class="r">{% if row.subtotal is not None %}{{ row.subtotal|ars }}{% else %}—{% endif %}</td></tr>
+                {% endfor %}
+                {% if recipe.extra %}<tr><td>Otros gastos</td><td></td><td></td><td class="r">{{ recipe.extra|ars }}</td></tr>{% endif %}
+                <tr class="tot"><td>Total de la tanda</td><td></td><td></td><td class="r">{{ recipe.total|ars }}</td></tr>
+              </tbody>
+            </table>
+            {% if recipe.missing %}<p class="hint" style="margin:10px 0 0">Para completar el costo, cargá una compra de los ingredientes marcados en <b>Carga diaria → Compra</b>.</p>{% endif %}
+          </div>
+        </section>
+        {% else %}
+        <section class="panel"><div class="panel-body"><p class="muted" style="margin:0">Cuando guardes la receta vas a ver acá el costo por {{ unit_label }} y el margen de {{ product.name }}.</p></div></section>
+        {% endif %}
+      </aside>
+    </div>
+  </main>
+  <script>
+  (function(){
+    const box=document.getElementById("ings"), tpl=box.querySelector("[data-ing]").cloneNode(true);
+    function unit(row){const sel=row.querySelector("[data-ing-item]"),opt=sel.selectedOptions[0];row.querySelector("[data-ing-unit]").textContent=opt&&opt.dataset.unit?opt.dataset.unit:""}
+    function wire(row){row.querySelector("[data-ing-item]").addEventListener("change",()=>unit(row));row.querySelector("[data-ing-remove]").addEventListener("click",()=>{if(box.querySelectorAll("[data-ing]").length>1)row.remove();else{row.querySelector("select").value="";row.querySelector("input").value="";unit(row)}});unit(row)}
+    box.querySelectorAll("[data-ing]").forEach(wire);
+    document.getElementById("addIng").addEventListener("click",()=>{const row=tpl.cloneNode(true);row.querySelector("select").value="";row.querySelector("input").value="";box.appendChild(row);wire(row);row.querySelector("select").focus()});
+  })();
+  </script>
+</body>
+</html>

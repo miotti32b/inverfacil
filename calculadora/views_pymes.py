@@ -34,6 +34,8 @@ from .models import (
     PymePayment,
     PymeProduct,
     PymeProductAdjustment,
+    PymeProduction,
+    PymeRecipeLine,
     PymeSale,
     PymeStockMovement,
     PymeSupply,
@@ -297,6 +299,101 @@ def _act_product_adjust_delete(ctx):
     return "Ajuste borrado.", {"tab": "productos"}
 
 
+def _purchase_category(business, supply=None):
+    """Rubro para una compra: reventa -> MERCADERIA REVENTA; insumo -> el rubro de su ultima compra o MATERIA PRIMA."""
+    if supply is not None:
+        last = PymeCost.objects.filter(business=business, stock_movements__supply=supply).order_by("-date", "-id").first()
+        if last:
+            return last.category
+        name = "MATERIA PRIMA"
+    else:
+        name = "MERCADERIA REVENTA"
+    category, _ = PymeCostCategory.objects.get_or_create(business=business, name=name, defaults={"cost_type": PymeCostCategory.VARIABLE})
+    return category
+
+
+def _act_purchase(ctx):
+    """Compra de mercaderia de reventa o de un insumo: crea el costo y suma stock."""
+    raw = ctx.post.get("purchase_item") or ""
+    kind, _, item_id = raw.partition(":")
+    if kind == "p":
+        target = get_object_or_404(PymeProduct, pk=item_id, business=ctx.business, kind=PymeProduct.RESALE)
+        unit = "kg" if target.sale_unit == "kg" else ctx.business.unit_plural
+        supply = None
+    elif kind == "s":
+        target = supply = get_object_or_404(PymeSupply, pk=item_id, business=ctx.business)
+        unit = supply.get_unit_display()
+    else:
+        raise svc.FieldError("Compra: elegí qué compraste.")
+    quantity = svc.parse_quantity(ctx.post.get("quantity"), label=f"Cantidad de {target.name} ({unit})")
+    cost = PymeCost.objects.create(
+        business=ctx.business, created_by=ctx.user,
+        date=svc.parse_day(ctx.post.get("date"), today=ctx.today),
+        category=_purchase_category(ctx.business, supply),
+        item=target.name.upper()[:120],
+        supplier=ctx.text("supplier", 120),
+        amount=svc.parse_money(ctx.post.get("amount"), label="Importe total", allow_zero=False),
+        paid=ctx.checkbox("paid"),
+        notes=ctx.text("notes"),
+    )
+    if supply is None:
+        cost.product, cost.product_quantity = target, quantity
+        cost.save(update_fields=["product", "product_quantity"])
+    else:
+        PymeStockMovement.objects.create(
+            business=ctx.business, supply=supply, date=cost.date, kind=PymeStockMovement.IN,
+            quantity=quantity, cost=cost, created_by=ctx.user, notes=f"Compra: {cost.item}",
+        )
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, cost, f"Compra {target.name} {quantity} ${cost.amount:.0f}")
+    price = cost.amount / quantity
+    return f"Compra guardada: {quantity.normalize():f} {unit} de {target.name} a {svc.money_text(price)} c/u.", {"fecha": cost.date}
+
+
+def _act_production(ctx):
+    """Registra una tanda producida y descuenta los ingredientes de la receta (insumos y productos de reventa)."""
+    product = get_object_or_404(
+        PymeProduct.objects.prefetch_related("recipe_lines__supply", "recipe_lines__ingredient"),
+        pk=ctx.post.get("product_id"), business=ctx.business, kind=PymeProduct.OWN,
+    )
+    lines = list(product.recipe_lines.all())
+    if not lines or not product.recipe_yield:
+        raise svc.FieldError(f"{product.name}: primero cargá su receta (Productos → Receta).")
+    unit = "kg" if product.sale_unit == "kg" else ctx.business.unit_plural
+    quantity = svc.parse_quantity(ctx.post.get("quantity"), label=f"Cantidad producida de {product.name} ({unit})")
+    recipe = svc.recipe_breakdown(product, svc.supply_unit_costs(ctx.business), svc.product_avg_costs(ctx.business, ctx.today))
+    production = PymeProduction.objects.create(
+        business=ctx.business, product=product, quantity=quantity, created_by=ctx.user,
+        date=svc.parse_day(ctx.post.get("date"), today=ctx.today), notes=ctx.text("notes"),
+        unit_cost=(recipe["unit_cost"] if recipe and not recipe["missing"] else ZERO).quantize(Decimal("0.01")),
+    )
+    factor = quantity / product.recipe_yield
+    for line in lines:
+        used = (line.quantity * factor).quantize(Decimal("0.001"))
+        if line.supply_id:
+            PymeStockMovement.objects.create(
+                business=ctx.business, supply=line.supply, date=production.date, kind=PymeStockMovement.OUT,
+                quantity=used, production=production, created_by=ctx.user, notes=f"Producción: {product.name}",
+            )
+        else:
+            PymeProductAdjustment.objects.create(
+                business=ctx.business, product=line.ingredient, date=production.date, quantity=-used,
+                reason="produccion", production=production, created_by=ctx.user, notes=f"Producción: {product.name}",
+            )
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, production, f"Produccion {product.name} {quantity}")
+    return f"Producción guardada: {quantity.normalize():f} {unit} de {product.name}. Se descontaron los ingredientes.", {"fecha": production.date}
+
+
+def _act_production_delete(ctx):
+    production = get_object_or_404(PymeProduction, pk=ctx.post.get("production_id"), business=ctx.business)
+    for movement in production.supply_movements.all():
+        movement.soft_delete(ctx.user)
+    for adjustment in production.product_adjustments.all():
+        adjustment.soft_delete(ctx.user)
+    production.soft_delete(ctx.user)
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.DELETE, production, f"Produccion {production.product.name} {production.quantity}")
+    return "Producción borrada: los ingredientes volvieron al stock.", {}
+
+
 def _act_wa_settings(ctx):
     ctx.business.wa_payment_info = (ctx.post.get("wa_payment_info") or "").strip()[:1000]
     ctx.business.wa_offer_message = (ctx.post.get("wa_offer_message") or "").strip()[:1500]
@@ -547,6 +644,9 @@ ACTIONS = {
     "order": _act_order,
     "order_delete": _act_order_delete,
     "wa_settings": _act_wa_settings,
+    "purchase": _act_purchase,
+    "production": _act_production,
+    "production_delete": _act_production_delete,
     "product_update": _act_product_update,
     "product_adjust": _act_product_adjust,
     "product_adjust_delete": _act_product_adjust_delete,
@@ -705,6 +805,9 @@ def _erp_context(request, business, urls, today):
         "kind_choices": PymeProduct.KIND_CHOICES,
         "adjust_reasons": PymeProductAdjustment.REASON_CHOICES,
         "recent_adjustments": business.product_adjustments.select_related("product")[:10],
+        "purchase_supplies": business.supplies.filter(active=True).order_by("name"),
+        "own_products_with_recipe": [p for p in products if p.kind == PymeProduct.OWN and p.recipe_yield > 0 and p.counts_as_unit],
+        "recent_productions": business.productions.select_related("product")[:8],
         "recent_orders": business.orders.select_related("client").annotate(total=Sum("lines__total", filter=Q(lines__deleted_at__isnull=True)))[:6],
         "receivables": receivable_rows,
         "receivable_totals": receivable_totals,
@@ -916,4 +1019,81 @@ def pyme_order(request, slug, order_id):
         "total": total,
         "wa_link": svc.whatsapp_link(phone, svc.order_message(business, order, total)),
         "phone_display": svc.format_phone(phone),
+    })
+
+
+# ============================================================
+# Receta de un producto propio
+# ============================================================
+
+
+def _save_recipe(request, business, product):
+    post = request.POST
+    product.recipe_yield = svc.parse_quantity(post.get("recipe_yield"), label="Rinde")
+    product.recipe_extra_cost = svc.parse_money(post.get("recipe_extra_cost"), label="Otros gastos por tanda", required=False)
+    lines = []
+    for raw_item, raw_qty in zip(post.getlist("ing_item"), post.getlist("ing_qty")):
+        if not raw_item and not str(raw_qty or "").strip():
+            continue
+        kind, _, item_id = (raw_item or "").partition(":")
+        if kind == "s":
+            supply, ingredient = get_object_or_404(PymeSupply, pk=item_id, business=business), None
+        elif kind == "p":
+            supply, ingredient = None, get_object_or_404(PymeProduct, pk=item_id, business=business, kind=PymeProduct.RESALE)
+        else:
+            raise svc.FieldError("Receta: elegí el ingrediente de cada fila.")
+        name = supply.name if supply else ingredient.name
+        lines.append((supply, ingredient, svc.parse_quantity(raw_qty, label=f"Cantidad de {name}")))
+    if not lines:
+        raise svc.FieldError("Receta: cargá al menos un ingrediente.")
+    product.save(update_fields=["recipe_yield", "recipe_extra_cost"])
+    product.recipe_lines.all().delete()
+    PymeRecipeLine.objects.bulk_create([
+        PymeRecipeLine(product=product, supply=supply, ingredient=ingredient, quantity=quantity)
+        for supply, ingredient, quantity in lines
+    ])
+
+
+def pyme_recipe(request, slug, product_id):
+    business = get_object_or_404(PymeBusiness, slug=slug)
+    urls = _urls(business)
+    if not business.user_can_access(request.user):
+        return redirect(urls["erp"])
+    product = get_object_or_404(PymeProduct, pk=product_id, business=business, kind=PymeProduct.OWN)
+    here = reverse("pyme_recipe", kwargs={"slug": slug, "product_id": product.id})
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            with transaction.atomic():
+                if action == "recipe_save":
+                    _save_recipe(request, business, product)
+                    messages.success(request, f"Receta de {product.name} guardada.")
+                elif action == "supply_new":
+                    name = svc.normalize_name(request.POST.get("supply_name"))[:120]
+                    if not name:
+                        raise svc.FieldError("Nombre del insumo: es obligatorio.")
+                    unit = request.POST.get("unit") if request.POST.get("unit") in dict(PymeSupply.UNIT_CHOICES) else "kg"
+                    if not business.supplies.filter(name__iexact=name).exists():
+                        PymeSupply.objects.create(business=business, name=name, unit=unit)
+                    messages.success(request, f"Insumo {name} agregado. Ya lo podés usar en la receta.")
+        except svc.FieldError as error:
+            messages.error(request, str(error))
+        return redirect(here)
+
+    today = timezone.localdate()
+    recipe = svc.recipe_breakdown(product, svc.supply_unit_costs(business), svc.product_avg_costs(business, today))
+    price = product.suggested_price
+    unit_label = "kg" if product.sale_unit == "kg" else business.unit_short
+    return render(request, "calculadora/pymes_recipe.html", {
+        "business": business,
+        "urls": urls,
+        "product": product,
+        "unit_label": unit_label,
+        "recipe": recipe,
+        "lines": list(product.recipe_lines.select_related("supply", "ingredient")),
+        "supplies": business.supplies.filter(active=True).order_by("name"),
+        "resale_products": business.products.filter(active=True, kind=PymeProduct.RESALE).order_by("name"),
+        "supply_units": PymeSupply.UNIT_CHOICES,
+        "margin": (price - recipe["unit_cost"]) if recipe and not recipe["missing"] and price else None,
+        "margin_pct": ((price - recipe["unit_cost"]) / price * 100) if recipe and not recipe["missing"] and price else None,
     })

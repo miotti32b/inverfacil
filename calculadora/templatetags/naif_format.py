@@ -63,3 +63,14 @@ def get_item(mapping, key):
 def get_month(months, number):
     """Nombre del mes a partir de la lista [(1, "Enero"), ...]."""
     return dict(months).get(number, "")
+
+
+@register.filter
+def plainqty(value):
+    """Cantidad para precargar un input: sin separador de miles y con coma decimal (1500 / 1,2)."""
+    try:
+        number = Decimal(str(value or 0)).quantize(Decimal("0.001"))
+    except (InvalidOperation, TypeError, ValueError):
+        return ""
+    text = f"{number:f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
