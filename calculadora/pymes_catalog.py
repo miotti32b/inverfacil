@@ -132,3 +132,15 @@ def catalog_names():
 def lookup():
     """nombre en minusculas -> unidad."""
     return {name.lower(): unit for _, items in CATALOG for name, unit in items}
+
+
+# Grupos que normalmente se compran hechos y se revenden (llevan stock y costo por compra).
+RESALE_GROUPS = {"Pollo fresco", "Huevos", "Pescados y mariscos", "Congelados"}
+
+
+def kind_lookup():
+    """nombre en minusculas -> 'reventa' o 'propia'."""
+    return {
+        name.lower(): ("reventa" if group in RESALE_GROUPS else "propia")
+        for group, items in CATALOG for name, _ in items
+    }

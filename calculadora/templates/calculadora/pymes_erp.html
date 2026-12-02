@@ -22,6 +22,10 @@
     .wrap{max-width:1280px;margin:0 auto;padding:18px}.app-tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}.app-tab{flex:0 0 auto;min-width:120px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:11px 14px;font-weight:950;cursor:pointer;text-align:center;white-space:nowrap}.app-tab.active{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.app-tab .badge{display:inline-block;margin-left:6px;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}.app-section[hidden]{display:none}.app-section{animation:rise .28s ease both}
     .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.72fr);gap:14px}.grid.even{grid-template-columns:1fr 1fr}.panel,.metrics{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}.panel-head,.metrics-head{padding:15px 16px;border-bottom:1px solid var(--line);display:flex;align-items:end;justify-content:space-between;gap:12px;background:linear-gradient(180deg,#fffdf7,#fff1ca)}.panel-head h2,.metrics-head h1{font-size:18px;margin:0}.panel-head p,.metrics-head p{margin:4px 0 0;color:var(--muted);font-size:13px}.panel-body{padding:16px}
     .form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.form-grid .wide{grid-column:span 2}.form-grid .full{grid-column:1/-1}.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 13px;font-weight:900;cursor:pointer}.tab.active{background:var(--red);color:var(--gold-2);border-color:var(--red-dark)}.tab-panel[hidden]{display:none}.check{display:flex;align-items:center;gap:8px;height:45px;font-weight:800}.check input{width:auto}
+    .order-lines{display:grid;gap:8px}.order-head,.order-line{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) 34px;gap:8px;align-items:center}.order-head span{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.07em}.order-line output{font-weight:900;text-align:right;white-space:nowrap}.qty-wrap{position:relative;display:block}.qty-wrap em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;font-weight:900;color:var(--muted);pointer-events:none}.qty-wrap input{padding-right:38px}.order-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.order-foot strong{font-size:20px}.order-ok{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #bde8cb;background:#eefbf3;border-radius:8px;padding:12px 14px;margin-bottom:12px}.order-ok strong{font-size:16px}.wa-btn{background:#1f8f4e;border-color:#18723e;color:#fff}.wa-cell{display:flex;gap:6px;align-items:center}.wa-cell input{min-width:150px;padding:8px 10px}.wa-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.wa-settings textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:11px 13px;font:inherit}
+    @media (max-width:640px){.order-head{display:none}.order-line{grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff}.order-line select{grid-column:1/-1}.order-line output{text-align:left}.wa-settings{grid-template-columns:1fr}}
+    .kind-tag{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900}.kind-tag.reventa{background:#eef4ff;color:#1d4ed8}.kind-tag.propia{background:#fff7ed;color:#c2410c}.num-bad{color:var(--bad);font-weight:900}.num-warn{color:var(--warn);font-weight:900}.num-ok{color:var(--ok);font-weight:900}.row-off td{opacity:.55}
+    .viz{--s1:#257de0;--s2:#f47230;--s3:#00b894;--v-grid:#e7e7e7;--v-axis:#c2c2c2;--v-ink:#191919;--v-ink2:#666666;--v-bad:#dc3c3d;position:relative}.viz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.viz-head h3{margin:0!important}.viz-sub{font-size:12px;margin:-2px 0 10px}.viz-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--v-ink2);margin-bottom:6px}.viz-legend span{display:inline-flex;align-items:center;gap:6px}.key{display:inline-block;width:10px;height:10px;border-radius:2px}.key.line{width:16px;height:2px;border-radius:2px}.key.s1{background:var(--s1)}.key.s2{background:var(--s2)}.key.s3{background:var(--s3)}.mchart{position:relative;height:290px;touch-action:pan-y}.mchart svg{display:block;width:100%;height:100%;overflow:visible;font-family:inherit}.mchart .hit{fill:transparent;cursor:pointer;outline:none}.mchart .hit:focus-visible,.mchart .hit.on{fill:rgba(25,25,25,.045)}.viz-tip{position:absolute;z-index:6;pointer-events:none;background:#fff;border:1px solid rgba(11,11,11,.10);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:9px 11px;font-size:12px;min-width:170px;color:var(--v-ink)}.viz-tip[hidden]{display:none}.viz-tip .t{color:var(--v-ink2);font-weight:800;margin-bottom:5px}.viz-tip .r{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;margin-top:3px}.viz-tip .r b{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.viz-tip .r span{grid-column:1/-1;color:var(--v-ink2);font-size:11px;margin-top:-2px;padding-left:24px}.viz-table{margin-top:10px}.viz-table table{min-width:0}.viz .bar-track i{background:var(--s1)!important}.viz .bar-track.cost i{background:var(--s2)!important}.pbars{display:grid;gap:9px}.pbar{display:grid;grid-template-columns:minmax(90px,190px) 1fr auto;gap:10px;align-items:center;font-size:13px}.pbar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}.pbar .tr{height:14px;position:relative}.pbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--s1);min-width:2px}.pbar.neg .tr i{background:var(--v-bad)}.pbar .v{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}.pbar.neg .v::after{content:" pérdida";font-weight:700;color:var(--v-ink2);font-size:11px}
     .subform{grid-column:1/-1;border:1px dashed var(--line);border-radius:8px;padding:10px 10px 0;background:#fffdf5}.subform legend{font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:0 6px}
     .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini-list{display:grid;gap:8px}.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.mini span{color:var(--muted);font-size:12px}.mini strong{font-size:13px}.mini-actions{display:flex;gap:5px;align-items:center}.mini-actions form{margin:0}.mini-btn{min-width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fffaf0;color:var(--ink);font-weight:950;cursor:pointer;padding:0 7px}.mini-btn.danger{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.mini-btn.ok{background:#ecfdf3;color:var(--ok);border-color:#abefc6}
     .sheet{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:13px}th{background:var(--soft);font-size:11px;color:#6b4f16;text-transform:uppercase;letter-spacing:.07em}td.right,th.right{text-align:right}tr:last-child td{border-bottom:0}tfoot td{font-weight:950;background:#fffaf0}.pill{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:900;background:#ecfdf3;color:var(--ok);border:1px solid #abefc6}.pill.warn{background:#fffaeb;color:var(--warn);border-color:#fedf89}.pill.bad{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.pill.neutral{background:#f4f1ea;color:var(--muted);border-color:var(--line)}.inline-price{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:0}.inline-price input{width:116px;padding:8px 9px}.inline-price .mini-btn{flex:0 0 auto}
@@ -51,7 +55,7 @@
       <p class="muted">Carga diaria de ventas, costos y metricas del negocio.</p>
       {% if login_error %}<div class="error">{{ login_error }}</div>{% endif %}
       <label class="field"><span>Usuario</span><input name="username" autocomplete="username" autofocus required></label>
-      <label class="field"><span>Contrasena</span><input name="password" type="password" autocomplete="current-password" required></label>
+      <label class="field"><span>Contraseña</span><input name="password" type="password" autocomplete="current-password" required></label>
       <button class="btn primary full" type="submit">Entrar</button>
     </form>
   </main>
@@ -69,11 +73,13 @@
     </header>
     <section class="wrap">
       {% if messages %}<div class="messages">{% for message in messages %}<div class="message {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>{% endfor %}</div>{% endif %}
+      {% if last_order %}<div class="order-ok"><div><strong>Pedido N° {{ last_order.number }}</strong> · {{ last_order.client.name }}</div><a class="btn primary" href="{% url 'pyme_order' business.slug last_order.id %}">Ver y enviar comprobante</a></div>{% endif %}
       {% if low_supplies %}<div class="alert">Stock bajo: {% for row in low_supplies %}{{ row.supply.name }} ({{ row.stock|qty }} {{ row.supply.unit }}){% if not forloop.last %}, {% endif %}{% endfor %}. <a href="?tab=insumos"><u>Ver insumos</u></a></div>{% endif %}
       <nav class="app-tabs">
         <button class="app-tab active" type="button" data-section="carga">Carga diaria</button>
         <button class="app-tab" type="button" data-section="metricas">Metricas</button>
         <button class="app-tab" type="button" data-section="clientes">Clientes</button>
+        <button class="app-tab" type="button" data-section="productos">Productos</button>
         <button class="app-tab" type="button" data-section="cuenta">Cuenta corriente{% if receivables %}<span class="badge">{{ receivables|length }}</span>{% endif %}</button>
         <button class="app-tab" type="button" data-section="insumos">Insumos{% if low_supplies %}<span class="badge">{{ low_supplies|length }}</span>{% endif %}</button>
         <a class="app-tab" href="{{ urls.wallet }}">Billetera</a>
@@ -88,18 +94,25 @@
             <div class="panel-body">
               <div class="tabs"><button class="tab active" type="button" data-tab="sale">Venta</button><button class="tab" type="button" data-tab="cost">Costo</button></div>
               <form class="tab-panel" id="sale" method="post">
-                {% csrf_token %}<input type="hidden" name="action" value="sale">
+                {% csrf_token %}<input type="hidden" name="action" value="order">
                 <div class="form-grid">
                   <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
                   <label class="field wide"><span class="field-line"><span>Cliente</span><button class="icon-btn" type="button" data-modal-open="clientModal" title="Nuevo cliente">+</button></span><input name="client" id="clientName" list="clients" placeholder="Particular" autocomplete="off"></label>
-                  <label class="field"><span class="field-line"><span>Producto</span><button class="icon-btn" type="button" data-modal-open="productModal" title="Nuevo producto">+</button></span><select name="product_id" id="productId">{% for product in products %}<option value="{{ product.id }}" data-unit="{{ product.get_sale_unit_display }}">{{ product.name }}</option>{% endfor %}</select></label>
-                  <label class="field"><span>Cantidad (<span id="qtyUnit">{{ business.unit_plural }}</span>)</span><input name="quantity" id="qty" inputmode="decimal" placeholder="Ej: 1,5" required></label>
-                  <label class="field"><span>Precio por {{ business.unit_singular }}</span><input name="unit_price" id="price" inputmode="decimal" placeholder="0"></label>
-                  <label class="field"><span>Total</span><input id="saleTotal" readonly tabindex="-1"></label>
+                  <div class="full order-lines" id="orderLines">
+                    <div class="order-head"><span class="field-line"><span>Producto</span><button class="icon-btn" type="button" data-modal-open="productModal" title="Nuevo producto">+</button></span><span>Cantidad</span><span>Precio</span><span>Subtotal</span><span></span></div>
+                    <div class="order-line" data-line>
+                      <select name="line_product" data-line-product aria-label="Producto">{% for product in products %}<option value="{{ product.id }}" data-unit="{% if product.sale_unit == 'kg' %}kg{% else %}{{ unit }}{% endif %}">{{ product.name }}</option>{% endfor %}</select>
+                      <label class="qty-wrap"><input name="line_qty" data-line-qty inputmode="decimal" placeholder="Ej: 1,5" aria-label="Cantidad"><em data-line-unit></em></label>
+                      <input name="line_price" data-line-price inputmode="decimal" placeholder="Precio" aria-label="Precio">
+                      <output data-line-subtotal>$ 0</output>
+                      <button class="mini-btn danger" type="button" data-line-remove title="Quitar producto">X</button>
+                    </div>
+                  </div>
+                  <div class="full order-foot"><button class="btn" type="button" id="addLine">+ Agregar producto</button><strong>Total <span id="orderTotal">$ 0</span></strong></div>
                   <label class="check"><input type="checkbox" name="paid" checked> Cobrado</label>
                   <label class="field full"><span>Nota</span><input name="notes" placeholder="Detalle opcional"></label>
                 </div>
-                <button class="btn primary full" type="submit" data-save-button>Guardar venta</button>
+                <button class="btn primary full" type="submit" data-save-button>Guardar venta y generar comprobante</button>
               </form>
               <form class="tab-panel" id="cost" method="post" hidden>
                 {% csrf_token %}<input type="hidden" name="action" value="cost">
@@ -110,6 +123,12 @@
                   <label class="field"><span>Importe</span><input name="amount" inputmode="decimal" placeholder="0" required></label>
                   <label class="field wide"><span>Proveedor</span><input name="supplier" placeholder="Opcional"></label>
                   <label class="check"><input type="checkbox" name="paid" checked> Pagado</label>
+                  {% if resale_products %}
+                  <fieldset class="subform"><legend>Compra de producto de reventa (opcional, suma stock)</legend><div class="form-grid">
+                    <label class="field wide"><span>Producto</span><select name="resale_product_id"><option value="">— No es compra de reventa —</option>{% for product in resale_products %}<option value="{{ product.id }}">{{ product.name }} ({% if product.sale_unit == "kg" %}kg{% else %}{{ unit }}{% endif %})</option>{% endfor %}</select></label>
+                    <label class="field wide"><span>Cantidad comprada</span><input name="resale_quantity" inputmode="decimal" placeholder="Ej: 20"></label>
+                  </div></fieldset>
+                  {% endif %}
                   {% if all_supplies %}
                   <fieldset class="subform"><legend>Compra de insumo (opcional, suma stock)</legend><div class="form-grid">
                     <label class="field wide"><span>Insumo</span><select name="supply_id"><option value="">— No es compra de insumo —</option>{% for supply in all_supplies %}{% if supply.active %}<option value="{{ supply.id }}">{{ supply.name }} ({{ supply.unit }})</option>{% endif %}{% endfor %}</select></label>
@@ -125,6 +144,7 @@
           <aside class="panel">
             <div class="panel-head"><div><h2>Resumen rapido</h2><p>Ultimas cargas</p></div></div>
             <div class="panel-body quick">
+              {% if recent_orders %}<div style="grid-column:1/-1"><h3>Ultimos pedidos</h3><div class="mini-list">{% for order in recent_orders %}<div class="mini"><div><strong>N° {{ order.number }} · {{ order.client.name }}</strong><br><span>{{ order.date|date:"d/m" }} - {{ order.total|ars }}{% if not order.paid %} - a cobrar{% endif %}</span></div><div class="mini-actions"><a class="mini-btn" href="{% url 'pyme_order' business.slug order.id %}" title="Ver comprobante">Ver</a><form method="post" onsubmit="return confirm('Enviar el pedido N° {{ order.number }} y sus ventas a la papelera?')">{% csrf_token %}<input type="hidden" name="action" value="order_delete"><input type="hidden" name="order_id" value="{{ order.id }}"><button class="mini-btn danger" type="submit" title="Borrar pedido">X</button></form></div></div>{% endfor %}</div></div>{% endif %}
               <div><h3>Ultimas ventas</h3><div class="mini-list">{% for sale in recent_sales %}<div class="mini"><div><strong>{{ sale.client.name }}</strong><br><span>{{ sale.date|date:"d/m" }} - {{ sale.product_name }} - {{ sale.total|ars }}</span></div><div class="mini-actions">{% include "calculadora/_pymes_sale_actions.html" %}</div></div>{% empty %}<p class="muted">Sin ventas cargadas.</p>{% endfor %}</div></div>
               <div><h3>Ultimos costos</h3><div class="mini-list">{% for cost in recent_costs %}<div class="mini"><div><strong>{{ cost.item }}</strong><br><span>{{ cost.date|date:"d/m" }} - {{ cost.category.name }} - {{ cost.amount|ars }}</span></div><div class="mini-actions">{% include "calculadora/_pymes_cost_actions.html" %}</div></div>{% empty %}<p class="muted">Sin costos cargados.</p>{% endfor %}</div></div>
             </div>
@@ -170,12 +190,12 @@
             <div>
             <div class="range-tabs">
               <a class="range-tab {% if period.key == '6m' %}active{% endif %}" href="?tab=metricas&rango=6m">6 meses</a>
-              <a class="range-tab {% if period.key == '12m' %}active{% endif %}" href="?tab=metricas&rango=12m">1 anio</a>
-              <a class="range-tab {% if period.key == 'ytd' %}active{% endif %}" href="?tab=metricas&rango=ytd">Anio actual</a>
+              <a class="range-tab {% if period.key == '12m' %}active{% endif %}" href="?tab=metricas&rango=12m">1 año</a>
+              <a class="range-tab {% if period.key == 'ytd' %}active{% endif %}" href="?tab=metricas&rango=ytd">Año actual</a>
             </div>
             <form class="filters" method="get">
               <input type="hidden" name="tab" value="metricas">
-              <label class="field"><span>Anio</span><select name="anio" multiple>{% for year in available_years %}<option value="{{ year }}" {% if year in period.years %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+              <label class="field"><span>Año</span><select name="anio" multiple>{% for year in available_years %}<option value="{{ year }}" {% if year in period.years %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
               <label class="field"><span>Mes</span><select name="mes" multiple>{% for number,name in months %}<option value="{{ number }}" {% if number in period.months %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
               <button class="btn primary" type="submit">Filtrar</button>
             </form>
@@ -187,11 +207,17 @@
             {% with c=compare.sales %}<div class="kpi sales"><span>Ventas</span><strong>{{ totals.sales|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior · {{ totals.sale_count|whole }} ventas</small></div>{% endwith %}
             {% with c=compare.costs %}<div class="kpi costs"><span>Costos</span><strong>{{ totals.costs|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior · {{ totals.cost_count|whole }} mov.</small></div>{% endwith %}
             {% with c=compare.result %}<div class="kpi {% if totals.result >= 0 %}ok{% else %}bad{% endif %}"><span>Resultado</span><strong>{{ totals.result|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior · margen {{ totals.margin_percent|whole }}%</small></div>{% endwith %}
+            {% if mixed_units %}
+            <div class="kpi"><span>Venta promedio</span><strong>{{ totals.avg_sale|money:sym }}</strong><small>Por producto vendido · {{ totals.sale_count|whole }} ventas</small></div>
+            <div class="kpi"><span>Ganancia bruta de reventa</span><strong>{{ resale_gross_profit|money:sym }}</strong><small>Venta − costo de compra · detalle en Productos</small></div>
+            <div class="kpi"><span>Punto de equilibrio</span><strong>{% if totals.break_even_sales %}{{ totals.break_even_sales|money:sym }}{% else %}—{% endif %}</strong><small>{% if totals.break_even_sales %}Ventas para cubrir los fijos · {% if totals.break_even_times >= 1 %}cubierto: vendiste {{ totals.break_even_times_label }} veces eso{% else %}vas {% widthratio totals.sales totals.break_even_sales 100 %}%{% endif %}{% else %}Carga costos fijos y variables para calcularlo{% endif %}</small></div>
+            {% else %}
             {% with c=compare.units %}<div class="kpi"><span>{{ business.unit_plural|capfirst }} vendidas</span><strong>{{ totals.units|qty }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior</small></div>{% endwith %}
             {% with c=compare.avg_price_per_unit %}<div class="kpi"><span>Precio promedio por {{ business.unit_singular }}</span><strong>{{ totals.avg_price_per_unit|money:sym }}</strong><small><b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b> vs anterior</small></div>{% endwith %}
             <div class="kpi"><span>Costo variable por {{ business.unit_singular }}</span><strong>{{ totals.variable_cost_per_unit|money:sym }}</strong><small>Insumos y lo que crece con la produccion</small></div>
+            {% endif %}
             {% with c=compare.contribution %}<div class="kpi"><span>Contribucion</span><strong>{{ totals.contribution|money:sym }}</strong><small>Ventas - costos variables ({{ totals.contribution_percent|whole }}%) · <b class="delta {% if c.good %}up{% elif c.good is False %}down{% endif %}">{{ c.change|pct }}</b></small></div>{% endwith %}
-            <div class="kpi"><span>Costos fijos</span><strong>{{ totals.fixed_costs|money:sym }}</strong><small>{% if totals.break_even_units %}Equilibrio: {{ totals.break_even_units|whole }} {{ unit }} en el periodo{% else %}Sin punto de equilibrio calculable{% endif %}</small></div>
+            <div class="kpi"><span>Costos fijos</span><strong>{{ totals.fixed_costs|money:sym }}</strong><small>{% if mixed_units %}{% if totals.break_even_sales %}Equilibrio: vender {{ totals.break_even_sales|money:sym }}{% else %}Sin punto de equilibrio calculable{% endif %}{% elif totals.break_even_units %}Equilibrio: {{ totals.break_even_units|whole }} {{ unit }} ({{ totals.break_even_sales|money:sym }}){% else %}Sin punto de equilibrio calculable{% endif %}</small></div>
           </div>
           <div class="insights">
             <div class="insight"><span>Producto principal</span><strong>{% if charts.top_product %}{{ charts.top_product.name }} · {{ charts.top_product.total|money:sym }}{% else %}Sin datos{% endif %}</strong></div>
@@ -199,9 +225,19 @@
             <div class="insight"><span>A cobrar (ventas del periodo)</span><strong>{{ totals.unpaid|money:sym }}</strong><small>Detalle en Cuenta corriente</small></div>
           </div>
           <div class="charts">
-            <div class="chart main"><h3>{{ business.unit_plural|capfirst }} vendidas por mes + resultado</h3><div class="vbars combo">{% if charts.monthly_result_points %}<svg class="result-line" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="{{ charts.monthly_result_points }}"></polyline></svg>{% endif %}{% for row in charts.monthly_rows %}<div class="vbar"><i style="--h:{{ row.percent }}%;height:{{ row.percent }}%"></i><span>{{ row.label }}</span><strong>{{ row.units|whole }} {{ unit }}</strong><small>{{ row.result|money:sym }}</small></div>{% empty %}<p class="muted">Sin ventas.</p>{% endfor %}</div></div>
-            <div class="chart"><h3>Ventas por dia</h3><div class="bar-list">{% for row in charts.daily_rows %}<div class="bar-row sales-day"><span>{{ row.label }}</span><div class="bar-track"><i style="--w:{{ row.sales_percent }}%;width:{{ row.sales_percent }}%"></i></div><strong>{{ row.sales|money:sym }}</strong><strong>{{ row.units|qty }} {{ unit }}</strong></div>{% empty %}<p class="muted">Sin ventas.</p>{% endfor %}{% if charts.daily_rows %}<div class="bar-row sales-day bar-summary"><span>Prom.</span><div></div><strong>{{ charts.daily_average.sales|money:sym }}</strong><strong>{{ charts.daily_average.units|qty }} {{ unit }}</strong></div>{% endif %}</div></div>
-            <div class="chart"><h3>Costos por rubro</h3><div class="bar-list">{% for row in charts.cost_bars %}<div class="bar-row cost-metric"><span>{{ row.category }}</span><div class="bar-track cost"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%"></i></div><strong>{{ row.total|money:sym }}</strong><form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.category_id }}"><input type="hidden" name="return_tab" value="metricas"><button class="mini-btn" type="submit" title="Ocultar rubro del grafico">X</button></form></div>{% empty %}<p class="muted">Sin costos.</p>{% endfor %}</div>{% if charts.hidden_cost_categories %}<div class="hidden-cats">{% for row in charts.hidden_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.id }}"><input type="hidden" name="return_tab" value="metricas"><button type="submit">Mostrar {{ row.name }}</button></form>{% endfor %}</div>{% endif %}</div>
+            <div class="chart main viz">
+              <div class="viz-head"><h3>Ventas, costos y resultado por mes</h3><button class="mini-btn" type="button" data-table-toggle="monthlyTable" aria-expanded="false">Ver tabla</button></div>
+              <div class="viz-legend" aria-hidden="true"><span><i class="key s1"></i>Ventas</span><span><i class="key s2"></i>Costos</span><span><i class="key line s3"></i>Resultado (ventas − costos)</span></div>
+              {% if charts.monthly_json %}<div class="mchart" id="monthlyChart" role="group" aria-label="Ventas, costos y resultado por mes. Detalle en Ver tabla."></div>{% else %}<p class="muted">Sin datos en el periodo.</p>{% endif %}
+              <div class="sheet viz-table" id="monthlyTable" hidden><table><thead><tr><th>Mes</th><th class="right">Ventas</th><th class="right">Costos</th><th class="right">Resultado</th></tr></thead><tbody>{% for row in charts.monthly_rows %}<tr><td>{{ row.long_label }}</td><td class="right">{{ row.sales|money:sym }}</td><td class="right">{{ row.costs|money:sym }}</td><td class="right">{{ row.result|money:sym }}</td></tr>{% endfor %}</tbody></table></div>
+            </div>
+            {% if product_chart_json %}<div class="chart main viz">
+              <div class="viz-head"><h3>Ganancia bruta por producto</h3><a class="mini-btn" href="?tab=productos">Ver detalle</a></div>
+              <p class="muted viz-sub">Lo vendido menos lo que costo esa mercaderia, en pesos. Solo productos con costo conocido (reventa con compras cargadas).</p>
+              <div class="pbars" id="productChart"></div>
+            </div>{% endif %}
+            <div class="chart viz"><h3>Ventas por dia</h3><div class="bar-list">{% for row in charts.daily_rows %}<div class="bar-row sales-day"><span>{{ row.label }}</span><div class="bar-track"><i style="--w:{{ row.sales_percent }}%;width:{{ row.sales_percent }}%"></i></div><strong>{{ row.sales|money:sym }}</strong>{% if not mixed_units %}<strong>{{ row.units|qty }} {{ unit }}</strong>{% endif %}</div>{% empty %}<p class="muted">Sin ventas.</p>{% endfor %}{% if charts.daily_rows %}<div class="bar-row sales-day bar-summary"><span>Prom.</span><div></div><strong>{{ charts.daily_average.sales|money:sym }}</strong>{% if not mixed_units %}<strong>{{ charts.daily_average.units|qty }} {{ unit }}</strong>{% endif %}</div>{% endif %}</div></div>
+            <div class="chart viz"><h3>Costos por rubro</h3><div class="bar-list">{% for row in charts.cost_bars %}<div class="bar-row cost-metric"><span>{{ row.category }}</span><div class="bar-track cost"><i style="--w:{{ row.percent }}%;width:{{ row.percent }}%"></i></div><strong>{{ row.total|money:sym }}</strong><form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.category_id }}"><input type="hidden" name="return_tab" value="metricas"><button class="mini-btn" type="submit" title="Ocultar rubro del grafico">X</button></form></div>{% empty %}<p class="muted">Sin costos.</p>{% endfor %}</div>{% if charts.hidden_cost_categories %}<div class="hidden-cats">{% for row in charts.hidden_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_metrics_toggle"><input type="hidden" name="category_id" value="{{ row.id }}"><input type="hidden" name="return_tab" value="metricas"><button type="submit">Mostrar {{ row.name }}</button></form>{% endfor %}</div>{% endif %}</div>
             <div class="chart main"><h3>Rubros: fijo o variable (toca para cambiar)</h3><div class="cat-list">{% for category in all_cost_categories %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cost_category_type_toggle"><input type="hidden" name="category_id" value="{{ category.id }}"><input type="hidden" name="return_tab" value="metricas"><button class="cat-chip {{ category.cost_type }}" type="submit" title="Cambiar a {% if category.cost_type == 'fixed' %}variable{% else %}fijo{% endif %}">{{ category.name }} · {% if category.cost_type == 'fixed' %}Fijo{% else %}Variable{% endif %}</button></form>{% endfor %}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Variable = sube si producis mas (carne, harina, cajas). Fijo = se paga igual (sueldos, alquiler). Define la contribucion por cliente y el punto de equilibrio.</p></div>
           </div>
         </section>
@@ -216,7 +252,7 @@
           <div class="panel-body">
             <div class="sheet">
               <table>
-                <thead><tr><th>Cliente</th><th class="right">{{ business.unit_plural|capfirst }}</th><th class="right">Monto</th><th class="right" title="Ventas menos costo variable de lo que compro">Contribucion</th><th class="right">Precio prom.</th><th class="right">Precio actual</th><th>Lista</th><th>Activo</th></tr></thead>
+                <thead><tr><th>Cliente</th><th class="right">{{ business.unit_plural|capfirst }}</th><th class="right">Monto</th><th class="right" title="Ventas menos costo variable de lo que compro">Contribucion</th><th class="right">Precio prom.</th><th class="right">Precio actual</th><th>Lista</th><th>WhatsApp</th><th>Activo</th></tr></thead>
                 <tbody>
                   {% for client in clients %}
                   <tr>
@@ -239,6 +275,16 @@
                       </form>
                     </td>
                     <td>
+                      <div class="wa-cell">
+                        <form class="inline-price" method="post">
+                          {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}"><input type="hidden" name="return_tab" value="clientes">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
+                          <input name="phone" value="{{ client.phone_display }}" inputmode="tel" placeholder="351 6123456" aria-label="Celular de {{ client.name }}">
+                          <button class="mini-btn" type="submit" title="Guardar celular">OK</button>
+                        </form>
+                        {% if client.wa_offer_link %}<a class="btn small wa-btn" href="{{ client.wa_offer_link }}" target="_blank" rel="noopener" title="Mandar ofertas por WhatsApp">Ofertas</a>{% endif %}
+                      </div>
+                    </td>
+                    <td>
                       <form class="inline-price" method="post">
                         {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}">
                         <label class="check"><input type="checkbox" name="active" {% if client.active %}checked{% endif %} onchange="this.form.submit()"> Activo</label>
@@ -246,13 +292,80 @@
                     </td>
                   </tr>
                   {% empty %}
-                  <tr><td colspan="8">Todavia no hay clientes.</td></tr>
+                  <tr><td colspan="9">Todavia no hay clientes.</td></tr>
                   {% endfor %}
                 </tbody>
               </table>
             </div>
+            <form class="wa-settings" method="post">
+              {% csrf_token %}<input type="hidden" name="action" value="wa_settings">
+              <label class="field"><span>Como te pagan (va en el mensaje de cobranza)</span><textarea name="wa_payment_info" placeholder="Ej: Podes transferir al alias caseritas.agus (Agustina ...) o pagar en efectivo en la proxima entrega.">{{ business.wa_payment_info }}</textarea></label>
+              <label class="field"><span>Mensaje de ofertas (boton "Ofertas" de cada cliente)</span><textarea name="wa_offer_message" placeholder="Ej: Esta semana: 2 kg de pata muslo + 1 maple a $15.000. Pedilo respondiendo este mensaje!">{{ business.wa_offer_message }}</textarea></label>
+              <div style="grid-column:1/-1"><button class="btn primary" type="submit">Guardar mensajes de WhatsApp</button></div>
+            </form>
           </div>
         </section>
+      </section>
+
+      {# ================= PRODUCTOS ================= #}
+      <section class="app-section" id="productos" hidden>
+        <section class="metrics">
+          <div class="metrics-head"><div><h1>Productos: stock y margen</h1><p>{{ period.label }} · en pesos. Costo promedio = compras de los ultimos 90 dias. El stock de reventa es compras − ventas ± ajustes.</p></div><div><a class="btn" href="{{ urls.brand }}?paso=precios">Editar precios</a></div></div>
+          <div class="panel-body">
+            <div class="sheet">
+              <table>
+                <thead><tr><th>Producto</th><th>Tipo</th><th class="right">Stock</th><th class="right">Costo prom.</th><th class="right">Precio prom.</th><th class="right">Margen x u.</th><th class="right">Margen %</th><th class="right">Vendido</th><th class="right">Ganancia bruta</th></tr></thead>
+                <tbody>
+                  {% for row in product_rows %}
+                  <tr class="{% if not row.product.active %}row-off{% endif %}">
+                    <td><strong>{{ row.product.name }}</strong>{% if not row.product.active %} <span class="muted">(inactivo)</span>{% endif %}</td>
+                    <td>
+                      <form class="inline-price" method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="product_update"><input type="hidden" name="product_id" value="{{ row.product.id }}">
+                        <select name="kind" onchange="this.form.submit()" aria-label="Tipo de {{ row.product.name }}">{% for value, label in kind_choices %}<option value="{{ value }}" {% if row.product.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+                      </form>
+                    </td>
+                    <td class="right">{% if row.resale %}{% if row.stock < 0 %}<span class="num-bad" title="Se vendio mas de lo que se cargo como comprado">{{ row.stock|qty }} {{ row.unit }}</span>{% else %}{{ row.stock|qty }} {{ row.unit }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="right">{% if row.avg_cost is not None %}{{ row.avg_cost|ars }}/{{ row.unit }}{% elif row.resale %}<span class="num-warn" title="Carga una compra de este producto en Costo">sin compras</span>{% else %}<span class="muted" title="Se calcula con la receta (proximamente)">receta</span>{% endif %}</td>
+                    <td class="right">{% if row.avg_price is not None %}{{ row.avg_price|ars }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="right">{% if row.unit_margin is not None %}<span class="{% if row.unit_margin < 0 %}num-bad{% else %}num-ok{% endif %}">{{ row.unit_margin|ars }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="right">{% if row.margin_pct is not None %}<span class="{% if row.margin_pct < 0 %}num-bad{% elif row.margin_pct < 15 %}num-warn{% else %}num-ok{% endif %}">{{ row.margin_pct|floatformat:0 }}%</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="right">{{ row.qty|qty }} {{ row.unit }}</td>
+                    <td class="right">{% if row.gross_profit is not None %}<strong>{{ row.gross_profit|ars }}</strong>{% else %}{{ row.sales|ars }} <span class="muted">vendido</span>{% endif %}</td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="9">Todavia no hay productos. <a href="{{ urls.brand }}?paso=productos"><u>Elegilos aca</u></a>.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <p class="muted" style="margin:10px 0 0;font-size:13px">Para que un producto de reventa tenga stock y margen, carga su compra en <b>Carga diaria → Costo</b> y elegi el producto en "Compra de producto de reventa".</p>
+          </div>
+        </section>
+        {% if resale_products %}
+        <div class="grid even" style="margin-top:14px">
+          <section class="panel">
+            <div class="panel-head"><div><h2>Ajustar stock</h2><p>Merma (se rompio, vencio, se regalo) o conteo real del freezer.</p></div></div>
+            <div class="panel-body">
+              <form method="post">
+                {% csrf_token %}<input type="hidden" name="action" value="product_adjust">
+                <div class="form-grid">
+                  <label class="field wide"><span>Producto</span><select name="product_id">{% for product in resale_products %}<option value="{{ product.id }}">{{ product.name }} ({% if product.sale_unit == "kg" %}kg{% else %}{{ unit }}{% endif %})</option>{% endfor %}</select></label>
+                  <label class="field wide"><span>Tipo</span><select name="reason">{% for value, label in adjust_reasons %}<option value="{{ value }}">{% if value == "conteo" %}Conteo (cargo lo que hay){% elif value == "merma" %}Merma (resta){% else %}Otro (resta){% endif %}</option>{% endfor %}</select></label>
+                  <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+                  <label class="field"><span>Cantidad</span><input name="quantity" inputmode="decimal" placeholder="Ej: 1,5" required></label>
+                  <label class="field wide"><span>Nota</span><input name="notes" placeholder="Opcional"></label>
+                </div>
+                <button class="btn primary full" type="submit">Guardar ajuste</button>
+              </form>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><h2>Ultimos ajustes</h2></div></div>
+            <div class="panel-body"><div class="mini-list">{% for adj in recent_adjustments %}<div class="mini"><div><strong>{{ adj.product.name }} · {{ adj.quantity|qty }}</strong><br><span>{{ adj.date|date:"d/m/Y" }} · {{ adj.get_reason_display }}{% if adj.notes %} · {{ adj.notes }}{% endif %}</span></div><form method="post" onsubmit="return confirm('Borrar este ajuste?')">{% csrf_token %}<input type="hidden" name="action" value="product_adjust_delete"><input type="hidden" name="adjustment_id" value="{{ adj.id }}"><button class="mini-btn danger" type="submit">X</button></form></div>{% empty %}<p class="muted">Sin ajustes.</p>{% endfor %}</div></div>
+          </section>
+        </div>
+        {% endif %}
       </section>
 
       {# ================= CUENTA CORRIENTE ================= #}
@@ -278,7 +391,7 @@
                     <td class="right">{{ row.buckets|get_item:"31-60"|ars }}</td>
                     <td class="right">{% if row.buckets|get_item:"+60" %}<span class="pill bad">{{ row.buckets|get_item:"+60"|ars }}</span>{% else %}$ 0{% endif %}</td>
                     <td class="right">{% if row.balance > 0 %}{{ row.oldest_days }} dias{% endif %}</td>
-                    <td>{% if row.balance > 0 %}<button class="btn small gold" type="button" data-pay-client="{{ row.name }}" data-pay-amount="{{ row.balance|floatformat:0 }}">Cobrar</button>{% endif %}</td>
+                    <td>{% if row.balance > 0 %}<div class="wa-cell"><button class="btn small gold" type="button" data-pay-client="{{ row.name }}" data-pay-amount="{{ row.balance|floatformat:0 }}">Cobrar</button>{% if row.wa_link %}<a class="btn small wa-btn" href="{{ row.wa_link }}" target="_blank" rel="noopener" title="Mandar recordatorio de pago por WhatsApp">WhatsApp</a>{% else %}<a class="muted" href="?tab=clientes" title="Carga el celular del cliente en Clientes">sin celular</a>{% endif %}</div>{% endif %}</td>
                   </tr>
                   {% empty %}
                   <tr><td colspan="7">Nadie debe nada. Las ventas cargadas como "A cobrar" aparecen aca.</td></tr>
@@ -385,6 +498,7 @@
       <div class="modal-head"><h2>Nuevo producto</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
       <label class="field"><span>Nombre</span><input name="product_name" required placeholder="Ej: Docena promo"></label>
       <label class="field"><span>Se vende por</span><select name="sale_unit"><option value="u">unidad</option><option value="kg">kg</option></select></label>
+      <label class="field"><span>Tipo</span><select name="kind"><option value="propia">Elaboracion propia</option><option value="reventa">Reventa (lo compro hecho)</option></select></label>
       <label class="field"><span>Precio minorista</span><input name="suggested_price" inputmode="decimal" placeholder="0"></label>
       <label class="field"><span>Precio mayorista</span><input name="wholesale_price" inputmode="decimal" placeholder="Vacio = igual al minorista"></label>
       <label class="check"><input type="checkbox" name="counts_as_unit" checked> Suma {{ business.unit_plural }} vendidas (desmarcar para envios u otros cargos)</label>
@@ -396,6 +510,7 @@
       {% csrf_token %}<input type="hidden" name="action" value="client">
       <div class="modal-head"><h2>Nuevo cliente</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
       <label class="field"><span>Nombre</span><input name="client_name" required placeholder="Ej: Bar Centro"></label>
+      <label class="field"><span>Celular (para WhatsApp)</span><input name="phone" inputmode="tel" placeholder="Ej: 351 6123456"></label>
       <label class="field"><span>Lista de precios</span><select name="price_list"><option value="minorista">Minorista</option><option value="mayorista">Mayorista</option></select></label>
       <label class="field"><span>Precio especial por {{ business.unit_singular }} (opcional)</span><input name="current_price" inputmode="decimal" placeholder="Vacio = precio de la lista"></label>
       <button class="btn primary full" type="submit">Guardar cliente</button>
@@ -439,6 +554,10 @@
       <label class="field"><span>Insumo comprado</span><select name="supply_id" id="editCostSupply"><option value="">— No es compra de insumo —</option>{% for supply in all_supplies %}<option value="{{ supply.id }}">{{ supply.name }} ({{ supply.unit }})</option>{% endfor %}</select></label>
       <label class="field"><span>Cantidad comprada</span><input name="supply_quantity" id="editCostSupplyQty" inputmode="decimal"></label>
       {% endif %}
+      {% if resale_products %}
+      <label class="field"><span>Producto de reventa comprado</span><select name="resale_product_id" id="editCostProduct"><option value="">— No es compra de reventa —</option>{% for product in resale_products %}<option value="{{ product.id }}">{{ product.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Cantidad comprada</span><input name="resale_quantity" id="editCostProductQty" inputmode="decimal"></label>
+      {% endif %}
       <label class="check"><input type="checkbox" name="paid" id="editCostPaid"> Pagado</label>
       <label class="field"><span>Nota</span><input name="notes" id="editCostNotes"></label>
       <button class="btn primary full" type="submit">Actualizar costo</button>
@@ -448,6 +567,8 @@
   {{ client_prices_json|json_script:"clientPricesData" }}
   {{ client_lists_json|json_script:"clientListsData" }}
   {{ product_lists_json|json_script:"productListsData" }}
+  {{ charts.monthly_json|json_script:"monthlyChartData" }}
+  {{ product_chart_json|json_script:"productChartData" }}
   {{ cost_category_items_json|json_script:"costItemsData" }}
   <script>
     const $=id=>document.getElementById(id);
@@ -469,18 +590,29 @@
     function clean(v){v=String(v||"0").replace("$","").replaceAll(" ","");if(v.includes(",")&&v.includes(".")){v=v.lastIndexOf(",")>v.lastIndexOf(".")?v.replaceAll(".","").replace(",","."):v.replaceAll(",","")}else if(v.includes(",")){const d=v.split(",").pop();v=d.length===3?v.replace(",",""):v.replace(",",".")}else if(v.includes(".")){const d=v.split(".").pop();if(d.length===3)v=v.replace(".","")}return Number(v)||0}
     function cleanQty(v){return Number(String(v||"0").replace(",","."))||0}
     function clientPrice(){if(!clientName)return "";const key=Object.keys(clientPrices).find(name=>name.toLowerCase()===clientName.value.trim().toLowerCase());return key?clientPrices[key]:""}
-    function listPrice(){if(!product)return "";const p=productLists[product.value];if(!p)return "";const key=clientName&&Object.keys(clientLists).find(name=>name.toLowerCase()===clientName.value.trim().toLowerCase());if(key&&clientLists[key]==="mayorista"&&p.mayorista)return p.mayorista;return p.minorista}
-    function salePrice(){return clientPrice()||listPrice()||(product&&productPrices[product.value])||""}
-    function syncUnit(){const opt=product&&product.selectedOptions[0];if(opt&&opt.dataset.unit&&$("qtyUnit"))$("qtyUnit").textContent=opt.dataset.unit}
+    function listPrice(productId){const p=productLists[productId];if(!p)return "";const key=clientName&&Object.keys(clientLists).find(name=>name.toLowerCase()===clientName.value.trim().toLowerCase());if(key&&clientLists[key]==="mayorista"&&p.mayorista)return p.mayorista;return p.minorista}
+    function salePrice(productId){return clientPrice()||listPrice(productId)||productPrices[productId]||""}
+    // ---- Pedido con varios productos ----
+    const orderLines=$("orderLines"), orderTotal=$("orderTotal");
+    const lineTemplate=orderLines&&orderLines.querySelector("[data-line]").cloneNode(true);
+    const fmt=n=>"$ "+Math.round(n).toLocaleString("es-AR");
+    function lineEls(line){return{product:line.querySelector("[data-line-product]"),qty:line.querySelector("[data-line-qty]"),price:line.querySelector("[data-line-price]"),unit:line.querySelector("[data-line-unit]"),subtotal:line.querySelector("[data-line-subtotal]")}}
+    function fillLinePrice(line,force){const e=lineEls(line);if(!e.product)return;if(force||!e.price.dataset.manual){e.price.value=salePrice(e.product.value);delete e.price.dataset.manual}const opt=e.product.selectedOptions[0];e.unit.textContent=opt?opt.dataset.unit:""}
+    function orderCalc(){if(!orderLines)return;let sum=0;orderLines.querySelectorAll("[data-line]").forEach(line=>{const e=lineEls(line);const v=cleanQty(e.qty.value)*clean(e.price.value);e.subtotal.textContent=fmt(v);sum+=v});orderTotal.textContent=fmt(sum)}
+    function wireLine(line){const e=lineEls(line);e.product&&e.product.addEventListener("change",()=>{fillLinePrice(line,true);orderCalc()});e.qty.addEventListener("input",orderCalc);e.price.addEventListener("input",()=>{e.price.dataset.manual="1";orderCalc()});line.querySelector("[data-line-remove]").addEventListener("click",()=>{if(orderLines.querySelectorAll("[data-line]").length>1)line.remove();else{e.qty.value="";fillLinePrice(line,true)}orderCalc()});fillLinePrice(line,true)}
+    if(orderLines){
+      orderLines.querySelectorAll("[data-line]").forEach(wireLine);
+      $("addLine").addEventListener("click",()=>{const line=lineTemplate.cloneNode(true);line.querySelectorAll("input").forEach(i=>{i.value="";delete i.dataset.manual});orderLines.appendChild(line);wireLine(line);orderCalc();line.querySelector("[data-line-product]")?.focus()});
+      clientName&&clientName.addEventListener("change",()=>{orderLines.querySelectorAll("[data-line]").forEach(line=>fillLinePrice(line,false));orderCalc()});
+      orderCalc();
+    }
     function calc(){if(total)total.value="$ "+Math.round(cleanQty(qty&&qty.value)*clean(price&&price.value)).toLocaleString("es-AR")}
     function fillCostItems(categoryEl,itemEl,selected){if(!categoryEl||!itemEl)return;const items=costCategoryItems[categoryEl.value]||[];itemEl.innerHTML="";items.forEach(item=>{const o=document.createElement("option");o.value=item;o.textContent=item;if(item===selected)o.selected=true;itemEl.appendChild(o)});if(selected&&![...itemEl.options].some(o=>o.value===selected)){const o=document.createElement("option");o.value=selected;o.textContent=selected;o.selected=true;itemEl.appendChild(o)}if(!itemEl.options.length){const o=document.createElement("option");o.value="Costo general";o.textContent="Costo general";itemEl.appendChild(o)}}
     [qty,price].forEach(el=>el&&el.addEventListener("input",calc));
-    clientName&&clientName.addEventListener("change",()=>{const p=salePrice();if(price&&p)price.value=p;calc()});
-    product&&product.addEventListener("change",()=>{if(price)price.value=salePrice();syncUnit();calc()});
+
     costCategory&&costCategory.addEventListener("change",()=>fillCostItems(costCategory,costItem));
     fillCostItems(costCategory,costItem);
-    if(price&&!price.value&&product)price.value=salePrice();
-    syncUnit();
+
     document.querySelectorAll("[data-modal-open]").forEach(btn=>btn.addEventListener("click",()=>{const el=$(btn.dataset.modalOpen);if(el)el.hidden=false}));
     document.querySelectorAll("[data-modal-close]").forEach(btn=>btn.addEventListener("click",()=>btn.closest(".modal").hidden=true));
     document.querySelectorAll(".modal").forEach(modal=>modal.addEventListener("click",e=>{if(e.target===modal&&modal.id!=="noticeModal")modal.hidden=true}));
@@ -489,11 +621,74 @@
     document.querySelectorAll("[data-edit-sale]").forEach(btn=>btn.addEventListener("click",()=>{const d=btn.dataset;$("editSaleId").value=d.id;$("editSaleDate").value=d.date;$("editSaleClient").value=d.client;$("editSaleProduct").value=d.product;$("editSaleQuantity").value=d.quantity;$("editSalePrice").value=d.price;$("editSalePaid").checked=d.paid==="1";$("editSaleNotes").value=d.notes;$("saleEditModal").hidden=false}));
     const editCostCategory=$("editCostCategory"), editCostItem=$("editCostItem");
     editCostCategory&&editCostCategory.addEventListener("change",()=>fillCostItems(editCostCategory,editCostItem));
-    document.querySelectorAll("[data-edit-cost]").forEach(btn=>btn.addEventListener("click",()=>{const d=btn.dataset;$("editCostId").value=d.id;$("editCostDate").value=d.date;editCostCategory.value=d.category;fillCostItems(editCostCategory,editCostItem,d.item);$("editCostAmount").value=d.amount;$("editCostSupplier").value=d.supplier;if($("editCostSupply")){$("editCostSupply").value=d.supply||"";$("editCostSupplyQty").value=d.supplyQty||""}$("editCostPaid").checked=d.paid==="1";$("editCostNotes").value=d.notes;$("costEditModal").hidden=false}));
+    document.querySelectorAll("[data-edit-cost]").forEach(btn=>btn.addEventListener("click",()=>{const d=btn.dataset;$("editCostId").value=d.id;$("editCostDate").value=d.date;editCostCategory.value=d.category;fillCostItems(editCostCategory,editCostItem,d.item);$("editCostAmount").value=d.amount;$("editCostSupplier").value=d.supplier;if($("editCostSupply")){$("editCostSupply").value=d.supply||"";$("editCostSupplyQty").value=d.supplyQty||""}if($("editCostProduct")){$("editCostProduct").value=d.product||"";$("editCostProductQty").value=d.productQty||""}$("editCostPaid").checked=d.paid==="1";$("editCostNotes").value=d.notes;$("costEditModal").hidden=false}));
     document.querySelectorAll("[data-pay-client]").forEach(btn=>btn.addEventListener("click",()=>{$("payClient").value=btn.dataset.payClient;$("payAmount").value=btn.dataset.payAmount;$("payAmount").focus()}));
     document.querySelectorAll("form[method=post]").forEach(form=>form.addEventListener("submit",e=>{if(e.defaultPrevented)return;form.querySelectorAll("button[type=submit]").forEach(b=>{b.classList.add("loading");setTimeout(()=>b.disabled=true,0)})}));
     document.querySelectorAll("[data-save-button]").forEach(btn=>btn.addEventListener("click",()=>{try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type="sine";osc.frequency.value=740;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.02);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.16);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.17)}catch(e){}}));
     calc();
+    // ================= Graficos de metricas =================
+    (function(){
+      const SYM="{{ money.symbol|default:'$'|escapejs }}";
+      const fullMoney=v=>(v<0?"−":"")+SYM+" "+Math.round(Math.abs(v)).toLocaleString("es-AR");
+      const compact=v=>{const a=Math.abs(v),sg=v<0?"−":"";if(a>=1e6)return sg+SYM+" "+(a/1e6).toLocaleString("es-AR",{maximumFractionDigits:1})+" M";if(a>=1e4)return sg+SYM+" "+Math.round(a/1e3).toLocaleString("es-AR")+" mil";return sg+SYM+" "+Math.round(a).toLocaleString("es-AR")};
+      const NS="http://www.w3.org/2000/svg";
+      const el=(tag,attrs,parent)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);parent&&parent.appendChild(n);return n};
+      function niceStep(range,n){const raw=range/n||1,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+      function barPath(x,w,y0,y1){const up=y1<y0,h=Math.abs(y0-y1),r=Math.min(4,w/2,h);if(h<.5)return "";if(up)return`M${x},${y0}V${y1+r}Q${x},${y1} ${x+r},${y1}H${x+w-r}Q${x+w},${y1} ${x+w},${y1+r}V${y0}Z`;return`M${x},${y0}V${y1-r}Q${x},${y1} ${x+r},${y1}H${x+w-r}Q${x+w},${y1} ${x+w},${y1-r}V${y0}Z`}
+      // ---- Mensual: columnas Ventas/Costos + linea Resultado, un solo eje en pesos ----
+      const mBox=$("monthlyChart"), mData=JSON.parse(($("monthlyChartData")||{}).textContent||"[]");
+      function drawMonthly(){
+        if(!mBox||!mData.length)return;
+        mBox.textContent="";
+        const W=mBox.clientWidth,H=mBox.clientHeight,n=mData.length;
+        const vals=mData.flatMap(d=>[d.sales,d.costs,d.result]);
+        let max=Math.max(0,...vals),min=Math.min(0,...vals);if(max===min)max=1;
+        const step=niceStep(max-min,4),top=Math.ceil(max/step)*step,bot=Math.floor(min/step)*step;
+        const ticks=[];for(let t=bot;t<=top+step/2;t+=step)ticks.push(t);
+        const mL=Math.max(...ticks.map(t=>compact(t).length))*6.4+14,mR=14,mT=22,mB=28;
+        const y=v=>mT+(top-v)/(top-bot)*(H-mT-mB),band=(W-mL-mR)/n;
+        const svg=el("svg",{width:W,height:H,role:"presentation"},mBox);
+        ticks.forEach(t=>{el("line",{x1:mL,x2:W-mR,y1:y(t),y2:y(t),stroke:t===0?"var(--v-axis)":"var(--v-grid)","stroke-width":1,"shape-rendering":"crispEdges"},svg);const tx=el("text",{x:mL-8,y:y(t)+4,"text-anchor":"end","font-size":11,fill:"var(--v-ink2)","font-variant-numeric":"tabular-nums"},svg);tx.textContent=compact(t)});
+        const bw=Math.max(3,Math.min(24,(band-12)/2)),every=Math.ceil(n/Math.max(1,Math.floor((W-mL-mR)/58)));
+        const hits=el("g",{},svg),marks=el("g",{},svg);
+        const pts=mData.map((d,i)=>{const cx=mL+band*(i+.5);
+          el("path",{d:barPath(cx-bw-1,bw,y(0),y(d.sales)),fill:"var(--s1)"},marks);
+          el("path",{d:barPath(cx+1,bw,y(0),y(d.costs)),fill:"var(--s2)"},marks);
+          if((n-1-i)%every===0){const lx=el("text",{x:cx,y:H-8,"text-anchor":"middle","font-size":11,fill:"var(--v-ink2)"},svg);lx.textContent=d.label}
+          return[cx,y(d.result)]});
+        el("polyline",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:"var(--s3)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"},marks);
+        pts.forEach(([x,yy])=>el("circle",{cx:x,cy:yy,r:4,fill:"var(--s3)",stroke:"#fff","stroke-width":2},marks));
+        // etiqueta directa selectiva: solo el resultado del ultimo mes
+        let li=n-1;while(li>0&&!mData[li].sales&&!mData[li].costs)li--;
+        if(mData[li].sales||mData[li].costs){const[lx,ly]=pts[li],txt="Resultado "+compact(mData[li].result),room=W-mR-(lx+bw+8),fits=room>txt.length*6.8;
+          const lab=el("text",{x:fits?lx+bw+8:lx+bw,y:fits?ly+4:ly-14,"text-anchor":fits?"start":"end","font-size":12,"font-weight":800,fill:"var(--v-ink)",stroke:"#fff","stroke-width":4,"paint-order":"stroke","stroke-linejoin":"round"},svg);lab.textContent=txt}
+        // tooltip por mes (el mes entero es el objetivo; tambien con teclado)
+        const tip=document.createElement("div");tip.className="viz-tip";tip.hidden=true;mBox.appendChild(tip);
+        function show(i,rect){const d=mData[i];tip.textContent="";const t=document.createElement("div");t.className="t";t.textContent=d.long;tip.appendChild(t);
+          [["Ventas",d.sales,"s1",""],["Costos",d.costs,"s2",""],["Resultado",d.result,"s3","line"]].forEach(([name,v,cls,shape])=>{const r=document.createElement("div");r.className="r";const k=document.createElement("i");k.className="key "+cls+" "+shape;const b=document.createElement("b");b.textContent=fullMoney(v);const s=document.createElement("span");s.textContent=name;r.append(k,b,s);tip.appendChild(r)});
+          tip.hidden=false;hits.querySelectorAll(".hit").forEach((h,j)=>h.classList.toggle("on",j===i));
+          const cx=mL+band*(i+.5),tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-tw,cx+12+tw>W?cx-tw-12:cx+12))+"px";tip.style.top=mT+"px"}
+        function hide(){tip.hidden=true;hits.querySelectorAll(".hit").forEach(h=>h.classList.remove("on"))}
+        mData.forEach((d,i)=>{const h=el("rect",{class:"hit",x:mL+band*i,y:mT,width:band,height:H-mT-mB,tabindex:0,"aria-label":`${d.long}: ventas ${fullMoney(d.sales)}, costos ${fullMoney(d.costs)}, resultado ${fullMoney(d.result)}`},hits);
+          h.addEventListener("pointerenter",()=>show(i));h.addEventListener("focus",()=>show(i));h.addEventListener("pointerleave",hide);h.addEventListener("blur",hide)});
+      }
+      // ---- Ganancia bruta por producto: barras horizontales, una serie ----
+      const pBox=$("productChart"), pData=JSON.parse(($("productChartData")||{}).textContent||"[]");
+      function drawProducts(){
+        if(!pBox||!pData.length)return;pBox.textContent="";
+        const maxAbs=Math.max(...pData.map(d=>Math.abs(d.value)),1);
+        pData.forEach(d=>{const row=document.createElement("div");row.className="pbar"+(d.value<0?" neg":"");row.tabIndex=0;row.title=`${d.label}: ${fullMoney(d.value)}`;
+          const n=document.createElement("span");n.className="n";n.textContent=d.label;
+          const tr=document.createElement("div");tr.className="tr";const i=document.createElement("i");i.style.width=(Math.abs(d.value)/maxAbs*100)+"%";tr.appendChild(i);
+          const v=document.createElement("span");v.className="v";v.textContent=fullMoney(d.value);
+          row.append(n,tr,v);pBox.appendChild(row)});
+      }
+      document.querySelectorAll("[data-table-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const t=$(btn.dataset.tableToggle);t.hidden=!t.hidden;btn.setAttribute("aria-expanded",String(!t.hidden));btn.textContent=t.hidden?"Ver tabla":"Ocultar tabla"}));
+      const redraw=()=>{const sec=$("metricas");if(sec&&!sec.hidden){drawMonthly();drawProducts()}};
+      appTabs.forEach(b=>b.addEventListener("click",()=>requestAnimationFrame(redraw)));
+      if(window.ResizeObserver&&mBox){let last=0;new ResizeObserver(()=>{if(mBox.clientWidth&&mBox.clientWidth!==last){last=mBox.clientWidth;redraw()}}).observe(mBox)}
+      redraw();
+    })();
   </script>
   {% include "calculadora/_pymes_assistant.html" %}
 {% endif %}

@@ -36,7 +36,9 @@ def qty(value):
     except (InvalidOperation, TypeError, ValueError):
         number = Decimal("0.00")
     integer, decimals = f"{number:,.2f}".split(".")
-    return f"{integer.replace(',', '.')},{decimals}"
+    decimals = decimals.rstrip("0")  # 37,00 -> 37 ; 1,50 -> 1,5
+    integer = integer.replace(",", ".")
+    return f"{integer},{decimals}" if decimals else integer
 
 
 @register.filter

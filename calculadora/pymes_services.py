@@ -240,7 +240,7 @@ def resolve_period(params, *, today, reference_day):
     if key == "12m":
         return Period(key="12m", start=add_months(month_start(today), -11), end=today, label="Ultimos 12 meses")
     if key == "ytd":
-        return Period(key="ytd", start=date(today.year, 1, 1), end=today, label=f"Anio actual {today.year}")
+        return Period(key="ytd", start=date(today.year, 1, 1), end=today, label=f"Año actual {today.year}")
     return Period(key="6m", start=add_months(month_start(today), -5), end=today, label="Ultimos 6 meses")
 
 
@@ -353,6 +353,12 @@ def summarize(sales, costs, money):
     # Punto de equilibrio: unidades necesarias para cubrir los costos fijos.
     unit_contribution = totals["avg_price_per_unit"] - totals["variable_cost_per_unit"]
     totals["break_even_units"] = totals["fixed_costs"] / unit_contribution if unit_contribution > 0 else None
+    # Punto de equilibrio en pesos: ventas necesarias para cubrir los fijos (sirve aunque se mezclen kg y unidades).
+    contribution_ratio = totals["contribution"] / totals["sales"] if totals["sales"] else ZERO
+    totals["break_even_sales"] = totals["fixed_costs"] / contribution_ratio if contribution_ratio > 0 else None
+    totals["break_even_times"] = totals["sales"] / totals["break_even_sales"] if totals["break_even_sales"] else None
+    totals["break_even_times_label"] = f"{totals['break_even_times']:.1f}".replace(".", ",") if totals["break_even_times"] else ""
+    totals["avg_sale"] = totals["sales"] / totals["sale_count"] if totals["sale_count"] else ZERO
     return totals
 
 
@@ -414,6 +420,7 @@ def build_charts(period, sales, costs, money):
         values = monthly.get((year, month), {"sales": ZERO, "units": ZERO, "costs": ZERO})
         monthly_rows.append({
             "label": f"{MONTH_NAMES[month][:3]} {str(year)[-2:]}",
+            "long_label": f"{MONTH_NAMES[month]} {year}",
             **values,
             "result": values["sales"] - values["costs"],
         })
@@ -443,6 +450,10 @@ def build_charts(period, sales, costs, money):
         "daily_average": daily_average,
         "monthly_rows": monthly_rows,
         "monthly_result_points": " ".join(points),
+        "monthly_json": [
+            {"label": row["label"], "long": row["long_label"], "sales": float(row["sales"]), "costs": float(row["costs"]), "result": float(row["result"])}
+            for row in monthly_rows
+        ],
         "cost_bars": cost_bars,
         "hidden_cost_categories": sorted(({"id": k, "name": v} for k, v in hidden_categories.items()), key=lambda r: r["name"]),
         "top_product": {"name": top_product[0], **top_product[1]} if top_product else None,
@@ -476,6 +487,7 @@ def client_rows(business, sales, money, variable_cost_per_unit):
             "active": client.active,
             "current_price": client.current_price,
             "price_list": client.price_list,
+            "phone": client.phone,
             "latest_price": client.latest_price or ZERO,
             "units": data["units"],
             "total": data["total"],
@@ -526,6 +538,7 @@ def receivables(business, today):
         for row in PymePayment.objects.filter(business=business).values("client_id").annotate(total=Sum("amount"))
     }
     names = dict(business.clients.filter(id__in=set(debts) | set(paid)).values_list("id", "name"))
+    phones = dict(business.clients.filter(id__in=set(debts) | set(paid)).values_list("id", "phone"))
 
     rows = []
     totals = {"balance": ZERO, "0-30": ZERO, "31-60": ZERO, "+60": ZERO}
@@ -552,6 +565,7 @@ def receivables(business, today):
         rows.append({
             "client_id": client_id,
             "name": names.get(client_id, "?"),
+            "phone": phones.get(client_id, ""),
             "balance": balance,
             "buckets": buckets,
             "oldest_days": (today - oldest).days if oldest else 0,
@@ -648,3 +662,158 @@ def audit(business, user, action, instance, summary=""):
         summary=summary[:240],
         data=snapshot(instance),
     )
+
+
+# ============================================================
+# WhatsApp (links wa.me con mensaje armado)
+# ============================================================
+
+
+def normalize_phone(raw):
+    """Celular argentino -> digitos para wa.me (549 + area + numero). "" si esta vacio.
+
+    Acepta "351 15 612-3456", "0351 6123456", "+54 9 351 6123456", etc. Si no se puede interpretar,
+    lanza FieldError para que la usuaria lo corrija.
+    """
+    import re
+
+    digits = re.sub(r"\D", "", str(raw or ""))
+    if not digits:
+        return ""
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if digits.startswith("54"):
+        digits = digits[2:]
+        if digits.startswith("9"):
+            digits = digits[1:]
+    if digits.startswith("0"):
+        digits = digits[1:]
+    # Saca el "15" que va despues del codigo de area (2 a 4 digitos) cuando sobra.
+    if len(digits) == 12:
+        for area_len in (2, 3, 4):
+            if digits[area_len:area_len + 2] == "15":
+                digits = digits[:area_len] + digits[area_len + 2:]
+                break
+    if len(digits) != 10:
+        raise FieldError("Telefono: cargalo con codigo de area, ej: 351 6123456 (10 numeros, sin 0 ni 15).")
+    return "549" + digits
+
+
+def format_phone(phone):
+    """549XXXXXXXXXX -> '+54 9 XXX XXX-XXXX' aproximado para mostrar."""
+    if not phone or len(phone) != 13:
+        return phone or ""
+    local = phone[3:]
+    return f"+54 9 {local[:3]} {local[3:6]}-{local[6:]}"
+
+
+def money_text(value):
+    whole = int((Decimal(value or 0)).quantize(Decimal("1")))
+    return f"$ {whole:,}".replace(",", ".")
+
+
+def whatsapp_link(phone, text):
+    from urllib.parse import quote
+
+    if not phone:
+        return ""
+    return f"https://wa.me/{phone}?text={quote(text)}"
+
+
+def first_name(name):
+    return (name or "").strip().split(" ")[0] or name
+
+
+def collection_message(business, client_name, balance):
+    text = f"Hola {first_name(client_name)}! Te escribimos de {business.name}. Te recordamos que tenes un saldo pendiente de {money_text(balance)}."
+    if business.wa_payment_info.strip():
+        text += f"\n\n{business.wa_payment_info.strip()}"
+    return text + "\n\nMuchas gracias!"
+
+
+def offer_message(business, client_name):
+    body = business.wa_offer_message.strip()
+    if not body:
+        return ""
+    return f"Hola {first_name(client_name)}! Te escribimos de {business.name}.\n\n{body}"
+
+
+def order_message(business, order, total):
+    return (
+        f"Hola {first_name(order.client.name)}! Te paso el comprobante de tu pedido N° {order.number} "
+        f"de {business.name} por {money_text(total)}. Muchas gracias por tu compra!"
+    )
+
+
+# ============================================================
+# Productos: stock de reventa y margen por producto
+# ============================================================
+
+COST_WINDOW_DAYS = 90
+
+
+def product_margins(business, period, today):
+    """Una fila por producto (mercaderia) con stock, costo promedio y margen del periodo.
+
+    - Stock (solo reventa) = compras - ventas + ajustes, de toda la historia: no se guarda, se calcula.
+    - Costo promedio = importe / cantidad de las compras de los ultimos 90 dias (si no hay, de todas).
+    - Margen = precio promedio cobrado en el periodo - costo promedio. Montos en pesos.
+    """
+    from .models import PymeCost, PymeProduct, PymeProductAdjustment, PymeSale
+
+    def by_product(queryset, **sums):
+        return {row.pop("product_id"): row for row in queryset.values("product_id").annotate(**sums)}
+
+    purchases = PymeCost.objects.filter(business=business, product__isnull=False, product_quantity__gt=0)
+    bought = by_product(purchases, qty=Sum("product_quantity"))
+    recent = by_product(purchases.filter(date__gt=today - timedelta(days=COST_WINDOW_DAYS)), qty=Sum("product_quantity"), amount=Sum("amount"))
+    all_time = by_product(purchases, qty=Sum("product_quantity"), amount=Sum("amount"))
+    sold = by_product(PymeSale.objects.filter(business=business, product__isnull=False), qty=Sum("quantity"))
+    adjusted = by_product(PymeProductAdjustment.objects.filter(business=business), qty=Sum("quantity"))
+    in_period = by_product(
+        period.apply(PymeSale.objects.filter(business=business, product__isnull=False)),
+        qty=Sum("quantity"), amount=Sum("total"),
+    )
+
+    rows = []
+    for product in business.products.filter(counts_as_unit=True).order_by("-active", "name"):
+        period_row = in_period.get(product.id, {})
+        if not product.active and not period_row:
+            continue
+        resale = product.kind == PymeProduct.RESALE
+        source = recent.get(product.id) or all_time.get(product.id)
+        avg_cost = source["amount"] / source["qty"] if source and source["qty"] else None
+        qty = period_row.get("qty") or ZERO
+        amount = period_row.get("amount") or ZERO
+        avg_price = amount / qty if qty else None
+        unit_margin = avg_price - avg_cost if avg_price is not None and avg_cost is not None else None
+        stock = None
+        if resale:
+            stock = (bought.get(product.id, {}).get("qty") or ZERO) - (sold.get(product.id, {}).get("qty") or ZERO) + (adjusted.get(product.id, {}).get("qty") or ZERO)
+        rows.append({
+            "product": product,
+            "resale": resale,
+            "unit": "kg" if product.sale_unit == "kg" else business.unit_short,
+            "stock": stock,
+            "stock_value": stock * avg_cost if stock is not None and avg_cost is not None and stock > 0 else None,
+            "avg_cost": avg_cost,
+            "avg_price": avg_price,
+            "unit_margin": unit_margin,
+            "margin_pct": (unit_margin / avg_price * 100) if unit_margin is not None and avg_price else None,
+            "qty": qty,
+            "sales": amount,
+            "gross_profit": amount - qty * avg_cost if avg_cost is not None else None,
+            "no_purchases": resale and avg_cost is None,
+        })
+    rows.sort(key=lambda row: (not row["product"].active, -(row["sales"] or ZERO)))
+    return rows
+
+
+def product_stock(product):
+    """Stock actual de un producto de reventa = compras - ventas + ajustes."""
+    from .models import PymeCost, PymeProductAdjustment, PymeSale
+
+    bought = PymeCost.objects.filter(product=product).aggregate(v=Sum("product_quantity"))["v"] or ZERO
+    sold = PymeSale.objects.filter(product=product).aggregate(v=Sum("quantity"))["v"] or ZERO
+    adjusted = PymeProductAdjustment.objects.filter(product=product).aggregate(v=Sum("quantity"))["v"] or ZERO
+    return bought - sold + adjusted

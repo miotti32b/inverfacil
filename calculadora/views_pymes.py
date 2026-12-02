@@ -13,6 +13,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.db import IntegrityError, transaction
+from django.db.models import Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -29,8 +30,10 @@ from .models import (
     PymeCost,
     PymeCostCategory,
     PymeCostItem,
+    PymeOrder,
     PymePayment,
     PymeProduct,
+    PymeProductAdjustment,
     PymeSale,
     PymeStockMovement,
     PymeSupply,
@@ -80,7 +83,7 @@ def _authorize(request, business, urls):
         if user is not None and business.user_can_access(user):
             login(request, user)
             return redirect(urls["erp"])
-        error = "Usuario o contrasena incorrectos."
+        error = "Usuario o contraseña incorrectos."
     return render(request, "calculadora/pymes_erp.html", {
         "business": business, "urls": urls, "is_auth": False, "login_error": error,
     })
@@ -186,6 +189,121 @@ def _sync_cost_stock(ctx, cost):
         )
 
 
+def _next_order_number(business):
+    PymeBusiness.objects.select_for_update().filter(pk=business.pk).first()
+    last = PymeOrder.all_objects.filter(business=business).order_by("-number").values_list("number", flat=True).first()
+    return (last or 0) + 1
+
+
+def _order_lines(ctx, client):
+    """Lee las lineas del pedido (producto, cantidad, precio). Ignora filas sin cantidad."""
+    business = ctx.business
+    products = ctx.post.getlist("line_product")
+    quantities = ctx.post.getlist("line_qty")
+    prices = ctx.post.getlist("line_price")
+    lines = []
+    for index, raw_qty in enumerate(quantities):
+        if not str(raw_qty or "").strip():
+            continue
+        product_id = products[index] if index < len(products) else ""
+        product = get_object_or_404(PymeProduct, pk=product_id, business=business) if product_id else None
+        if product is None and business.products.filter(active=True).exists():
+            raise svc.FieldError(f"Producto {index + 1}: elegi un producto.")
+        label = product.name if product else f"linea {index + 1}"
+        quantity = svc.parse_quantity(raw_qty, label=f"Cantidad de {label}")
+        raw_price = prices[index] if index < len(prices) else ""
+        if str(raw_price or "").strip():
+            unit_price = svc.parse_money(raw_price, label=f"Precio de {label}")
+        elif client.current_price > 0:
+            unit_price = client.current_price
+        elif product and product.price_for(client) > 0:
+            unit_price = product.price_for(client)
+        else:
+            raise svc.FieldError(f"Precio de {label}: es obligatorio (no tiene precio cargado).")
+        lines.append((product, quantity, unit_price))
+    if not lines:
+        raise svc.FieldError("Pedido: carga al menos un producto con su cantidad.")
+    return lines
+
+
+def _act_order(ctx):
+    client = _client_for(ctx, ctx.post.get("client"))
+    lines = _order_lines(ctx, client)
+    day = svc.parse_day(ctx.post.get("date"), today=ctx.today)
+    paid = ctx.checkbox("paid")
+    notes = ctx.text("notes")
+    order = PymeOrder.objects.create(
+        business=ctx.business, number=_next_order_number(ctx.business), date=day,
+        client=client, paid=paid, notes=notes, created_by=ctx.user,
+    )
+    for product, quantity, unit_price in lines:
+        sale = PymeSale.objects.create(
+            business=ctx.business, created_by=ctx.user, order=order, date=day, client=client,
+            product=product, quantity=quantity, unit_price=unit_price, paid=paid, notes=notes,
+        )
+        svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, sale, f"Pedido {order.number}: {_sale_summary(sale)}")
+    count = len(lines)
+    return f"Pedido N° {order.number} guardado ({count} producto{'s' if count != 1 else ''}).", {"fecha": day, "pedido": order.id}
+
+
+def _act_order_delete(ctx):
+    order = get_object_or_404(PymeOrder, pk=ctx.post.get("order_id"), business=ctx.business)
+    for sale in order.lines.all():
+        sale.soft_delete(ctx.user)
+        svc.audit(ctx.business, ctx.user, PymeAuditLog.DELETE, sale, f"Pedido {order.number}: {_sale_summary(sale)}")
+    order.soft_delete(ctx.user)
+    return f"Pedido N° {order.number} enviado a la papelera (sus ventas se pueden restaurar).", {}
+
+
+def _kind(raw, default=PymeProduct.OWN):
+    return raw if raw in dict(PymeProduct.KIND_CHOICES) else default
+
+
+def _act_product_update(ctx):
+    product = get_object_or_404(PymeProduct, pk=ctx.post.get("product_id"), business=ctx.business)
+    product.kind = _kind(ctx.post.get("kind"), product.kind)
+    product.sale_unit = _unit(ctx.post.get("sale_unit") or product.sale_unit)
+    if "suggested_price" in ctx.post:
+        product.suggested_price = svc.parse_money(ctx.post.get("suggested_price"), label="Precio minorista", required=False)
+    if "wholesale_price" in ctx.post:
+        product.wholesale_price = svc.parse_money(ctx.post.get("wholesale_price"), label="Precio mayorista", required=False)
+    product.save(update_fields=["kind", "sale_unit", "suggested_price", "wholesale_price"])
+    return f"{product.name} actualizado.", {"tab": "productos"}
+
+
+def _act_product_adjust(ctx):
+    product = get_object_or_404(PymeProduct, pk=ctx.post.get("product_id"), business=ctx.business, kind=PymeProduct.RESALE)
+    reason = ctx.post.get("reason") if ctx.post.get("reason") in dict(PymeProductAdjustment.REASON_CHOICES) else "merma"
+    day = svc.parse_day(ctx.post.get("date"), today=ctx.today)
+    if reason == "conteo":
+        counted = svc.parse_quantity(ctx.post.get("quantity"), label="Cantidad contada", allow_zero=True)
+        quantity = counted - svc.product_stock(product)
+        if quantity == 0:
+            return f"{product.name}: el conteo coincide con el sistema.", {"tab": "productos"}
+    else:
+        quantity = -svc.parse_quantity(ctx.post.get("quantity"), label="Cantidad")
+    adjustment = PymeProductAdjustment.objects.create(
+        business=ctx.business, product=product, date=day, quantity=quantity, reason=reason,
+        notes=ctx.text("notes"), created_by=ctx.user,
+    )
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, adjustment, f"Ajuste {product.name} {quantity}")
+    return f"Stock de {product.name} ajustado ({quantity.normalize():+f}).", {"tab": "productos"}
+
+
+def _act_product_adjust_delete(ctx):
+    adjustment = get_object_or_404(PymeProductAdjustment, pk=ctx.post.get("adjustment_id"), business=ctx.business)
+    adjustment.soft_delete(ctx.user)
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.DELETE, adjustment, f"Ajuste {adjustment.product.name} {adjustment.quantity}")
+    return "Ajuste borrado.", {"tab": "productos"}
+
+
+def _act_wa_settings(ctx):
+    ctx.business.wa_payment_info = (ctx.post.get("wa_payment_info") or "").strip()[:1000]
+    ctx.business.wa_offer_message = (ctx.post.get("wa_offer_message") or "").strip()[:1500]
+    ctx.business.save(update_fields=["wa_payment_info", "wa_offer_message"])
+    return "Mensajes de WhatsApp guardados.", {"tab": "clientes"}
+
+
 def _act_sale(ctx):
     values = _sale_values(ctx)
     sale = PymeSale.objects.create(business=ctx.business, created_by=ctx.user, **values)
@@ -209,9 +327,25 @@ def _act_sale_delete(ctx):
     return "Venta enviada a la papelera (se puede restaurar).", {}
 
 
+def _sync_cost_product(ctx, cost):
+    """Si el costo es compra de un producto de reventa, guarda cual y cuanto (suma stock y define su costo)."""
+    product_id = ctx.post.get("resale_product_id")
+    if not product_id:
+        if cost.product_id:
+            cost.product, cost.product_quantity = None, ZERO
+            cost.save(update_fields=["product", "product_quantity"])
+        return
+    product = get_object_or_404(PymeProduct, pk=product_id, business=ctx.business, kind=PymeProduct.RESALE)
+    unit = "kg" if product.sale_unit == "kg" else ctx.business.unit_plural
+    cost.product = product
+    cost.product_quantity = svc.parse_quantity(ctx.post.get("resale_quantity"), label=f"Cantidad comprada de {product.name} ({unit})")
+    cost.save(update_fields=["product", "product_quantity"])
+
+
 def _act_cost(ctx):
     cost = PymeCost.objects.create(business=ctx.business, created_by=ctx.user, **_cost_values(ctx))
     _sync_cost_stock(ctx, cost)
+    _sync_cost_product(ctx, cost)
     svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, cost, f"{cost.date:%d/%m} {cost.item} ${cost.amount:.0f}")
     return "Costo guardado.", {"fecha": cost.date}
 
@@ -222,6 +356,7 @@ def _act_cost_update(ctx):
         setattr(cost, key, value)
     cost.save()
     _sync_cost_stock(ctx, cost)
+    _sync_cost_product(ctx, cost)
     svc.audit(ctx.business, ctx.user, PymeAuditLog.UPDATE, cost, f"{cost.date:%d/%m} {cost.item} ${cost.amount:.0f}")
     return "Costo actualizado.", {"fecha": cost.date}
 
@@ -244,7 +379,7 @@ def _act_product(ctx):
     PymeProduct.objects.create(
         business=ctx.business, code=f"p-{uuid.uuid4().hex[:10]}", name=name,
         suggested_price=price, wholesale_price=wholesale, sale_unit=_unit(ctx.post.get("sale_unit")),
-        counts_as_unit=ctx.checkbox("counts_as_unit"),
+        kind=_kind(ctx.post.get("kind")), counts_as_unit=ctx.checkbox("counts_as_unit"),
     )
     return "Producto agregado.", {}
 
@@ -265,7 +400,9 @@ def _act_client(ctx):
     if price > 0:
         client.current_price = price
     client.price_list = _price_list(ctx.post.get("price_list"), client.price_list)
-    client.save(update_fields=["current_price", "price_list"])
+    if "phone" in ctx.post:
+        client.phone = svc.normalize_phone(ctx.post.get("phone"))
+    client.save(update_fields=["current_price", "price_list", "phone"])
     return "Cliente agregado.", {}
 
 
@@ -274,12 +411,14 @@ def _act_client_update(ctx):
     client.current_price = svc.parse_money(ctx.post.get("current_price"), label="Precio actual", required=False)
     client.active = ctx.checkbox("active")
     client.price_list = _price_list(ctx.post.get("price_list"), client.price_list)
+    if "phone" in ctx.post:
+        client.phone = svc.normalize_phone(ctx.post.get("phone"))
     new_name = ctx.text("client_name", 120)
     if new_name and new_name != client.name:
         if ctx.business.clients.filter(name__iexact=new_name).exclude(pk=client.pk).exists():
             raise svc.FieldError(f"Ya existe un cliente llamado '{new_name}'.")
         client.name = new_name
-    client.save(update_fields=["current_price", "active", "name", "price_list"])
+    client.save(update_fields=["current_price", "active", "name", "price_list", "phone"])
     return "Cliente actualizado.", {"tab": "clientes"}
 
 
@@ -405,6 +544,12 @@ def _act_restore(ctx):
 
 ACTIONS = {
     "sale": _act_sale,
+    "order": _act_order,
+    "order_delete": _act_order_delete,
+    "wa_settings": _act_wa_settings,
+    "product_update": _act_product_update,
+    "product_adjust": _act_product_adjust,
+    "product_adjust_delete": _act_product_adjust_delete,
     "sale_update": _act_sale_update,
     "sale_delete": _act_sale_delete,
     "cost": _act_cost,
@@ -437,6 +582,8 @@ def _redirect_back(urls, request, params):
     tab = params.get("tab") or request.POST.get("return_tab")
     if tab:
         query["tab"] = tab
+    if params.get("pedido"):
+        query["pedido"] = params["pedido"]
     suffix = "&".join(f"{key}={value}" for key, value in query.items())
     return redirect(f"{urls['erp']}?{suffix}" if suffix else urls["erp"])
 
@@ -499,6 +646,18 @@ def _erp_context(request, business, urls, today):
         category_items.setdefault(str(category_id), set()).add(item)
 
     receivable_rows, receivable_totals = svc.receivables(business, today)
+    for row in receivable_rows:
+        if row["balance"] > 0:
+            row["wa_link"] = svc.whatsapp_link(row["phone"], svc.collection_message(business, row["name"], row["balance"]))
+    client_rows = svc.client_rows(business, sales_rows, money, totals["variable_cost_per_unit"])
+    for row in client_rows:
+        row["phone_display"] = svc.format_phone(row["phone"])
+        offer = svc.offer_message(business, row["name"])
+        row["wa_offer_link"] = svc.whatsapp_link(row["phone"], offer) if offer else ""
+    product_rows = svc.product_margins(business, period, today)
+    last_order = None
+    if request.GET.get("pedido", "").isdigit():
+        last_order = business.orders.filter(pk=int(request.GET["pedido"])).select_related("client").first()
     supplies = svc.supply_levels(business)
     trash_since = timezone.now() - timedelta(days=TRASH_DAYS)
     trash = []
@@ -533,7 +692,20 @@ def _erp_context(request, business, urls, today):
         "totals": totals,
         "compare": svc.comparison(totals, previous_totals),
         "charts": charts,
-        "clients": svc.client_rows(business, sales_rows, money, totals["variable_cost_per_unit"]),
+        "clients": client_rows,
+        "last_order": last_order,
+        "product_rows": product_rows,
+        "product_chart_json": [
+            {"label": row["product"].name, "value": float(row["gross_profit"]), "unit": row["unit"]}
+            for row in sorted(product_rows, key=lambda r: -(r["gross_profit"] or 0)) if row["gross_profit"] is not None and row["qty"]
+        ][:10],
+        "mixed_units": len({p.sale_unit for p in products if p.counts_as_unit}) > 1,
+        "resale_gross_profit": sum((row["gross_profit"] for row in product_rows if row["resale"] and row["gross_profit"] is not None), ZERO),
+        "resale_products": [p for p in products if p.kind == PymeProduct.RESALE],
+        "kind_choices": PymeProduct.KIND_CHOICES,
+        "adjust_reasons": PymeProductAdjustment.REASON_CHOICES,
+        "recent_adjustments": business.product_adjustments.select_related("product")[:10],
+        "recent_orders": business.orders.select_related("client").annotate(total=Sum("lines__total", filter=Q(lines__deleted_at__isnull=True)))[:6],
         "receivables": receivable_rows,
         "receivable_totals": receivable_totals,
         "payment_methods": PymePayment.METHOD_CHOICES,
@@ -626,6 +798,7 @@ def _save_brand(request, business):
 def _save_products(request, business):
     """Activa lo tildado (creando lo que falte) y desactiva lo destildado. No borra: las ventas viejas quedan."""
     units = pymes_catalog.lookup()
+    kinds = pymes_catalog.kind_lookup()
     picked = {}
     for raw in request.POST.getlist("pick"):
         name = svc.normalize_name(raw)[:120]
@@ -642,7 +815,10 @@ def _save_products(request, business):
     for key, (name, unit) in picked.items():
         product = existing.get(key)
         if product is None:
-            PymeProduct.objects.create(business=business, code=f"p-{uuid.uuid4().hex[:10]}", name=name, sale_unit=unit)
+            PymeProduct.objects.create(
+                business=business, code=f"p-{uuid.uuid4().hex[:10]}", name=name, sale_unit=unit,
+                kind=kinds.get(key, PymeProduct.OWN),
+            )
         elif not product.active:
             product.active = True
             product.save(update_fields=["active"])
@@ -660,9 +836,10 @@ def _save_prices(request, business):
         if f"{prefix}unit" not in post:
             continue
         product.sale_unit = _unit(post.get(f"{prefix}unit"))
+        product.kind = _kind(post.get(f"{prefix}kind"), product.kind)
         product.suggested_price = svc.parse_money(post.get(f"{prefix}retail"), label=f"{product.name} minorista", required=False)
         product.wholesale_price = svc.parse_money(post.get(f"{prefix}wholesale"), label=f"{product.name} mayorista", required=False)
-        product.save(update_fields=["sale_unit", "suggested_price", "wholesale_price"])
+        product.save(update_fields=["sale_unit", "kind", "suggested_price", "wholesale_price"])
 
 
 def pyme_brand(request, slug):
@@ -713,4 +890,30 @@ def pyme_brand(request, slug):
     elif step == "precios":
         context["products"] = business.products.filter(active=True).order_by("-counts_as_unit", "name")
         context["unit_choices"] = PymeProduct.UNIT_CHOICES
+        context["kind_choices"] = PymeProduct.KIND_CHOICES
     return render(request, "calculadora/pymes_brand.html", context)
+
+
+# ============================================================
+# Comprobante de pedido (JPG para WhatsApp)
+# ============================================================
+
+
+def pyme_order(request, slug, order_id):
+    business = get_object_or_404(PymeBusiness, slug=slug)
+    urls = _urls(business)
+    if not business.user_can_access(request.user):
+        return redirect(urls["erp"])
+    order = get_object_or_404(PymeOrder.objects.select_related("client"), pk=order_id, business=business)
+    lines = list(order.lines.select_related("product").order_by("id"))
+    total = sum((line.total for line in lines), ZERO)
+    phone = order.client.phone
+    return render(request, "calculadora/pymes_order.html", {
+        "business": business,
+        "urls": urls,
+        "order": order,
+        "lines": lines,
+        "total": total,
+        "wa_link": svc.whatsapp_link(phone, svc.order_message(business, order, total)),
+        "phone_display": svc.format_phone(phone),
+    })

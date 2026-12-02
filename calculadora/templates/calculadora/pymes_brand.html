@@ -171,20 +171,22 @@
       <section class="panel">
         <div class="panel-head"><h2>Precios</h2><p>Completá la unidad de venta y tus precios. Los podés cambiar cuando quieras.</p></div>
         <div class="panel-body">
+          <p class="hint"><b>Reventa</b> = lo comprás hecho y lo vendés igual (pollo, huevos, congelados): lleva stock y su costo sale de tus compras. <b>Elaboración propia</b> = lo hacés vos (milanesas, hamburguesas).</p>
           <p class="hint">Si dejás el mayorista vacío, a los clientes mayoristas se les cobra el precio minorista. En cada venta igual podés escribir otro precio.</p>
           <div class="sheet">
             <table>
-              <thead><tr><th>Producto</th><th>Se vende por</th><th>Precio minorista</th><th>Precio mayorista</th></tr></thead>
+              <thead><tr><th>Producto</th><th>Tipo</th><th>Se vende por</th><th>Precio minorista</th><th>Precio mayorista</th></tr></thead>
               <tbody>
               {% for product in products %}
               <tr>
                 <td class="name">{{ product.name }}</td>
+                <td data-label="Tipo"><select name="p{{ product.id }}_kind">{% for value, label in kind_choices %}<option value="{{ value }}" {% if product.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
                 <td data-label="Se vende por"><select name="p{{ product.id }}_unit">{% for value, label in unit_choices %}<option value="{{ value }}" {% if product.sale_unit == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
                 <td data-label="Precio minorista"><input name="p{{ product.id }}_retail" value="{% if product.suggested_price %}{{ product.suggested_price|whole }}{% endif %}" inputmode="decimal" placeholder="$ 0"></td>
                 <td data-label="Precio mayorista"><input name="p{{ product.id }}_wholesale" value="{% if product.wholesale_price %}{{ product.wholesale_price|whole }}{% endif %}" inputmode="decimal" placeholder="= minorista"></td>
               </tr>
               {% empty %}
-              <tr><td colspan="4" class="muted">No hay productos elegidos. <a href="?paso=productos"><u>Elegí tus productos</u></a>.</td></tr>
+              <tr><td colspan="5" class="muted">No hay productos elegidos. <a href="?paso=productos"><u>Elegí tus productos</u></a>.</td></tr>
               {% endfor %}
               </tbody>
             </table>

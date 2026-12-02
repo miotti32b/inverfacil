@@ -1327,6 +1327,14 @@ class PymeBusiness(models.Model):
     )
     notice_text = models.TextField(blank=True, default="", help_text="Aviso que se muestra al entrar (vacio = sin aviso).")
     notice_link = models.URLField(blank=True, default="")
+    wa_payment_info = models.TextField(
+        blank=True, default="",
+        help_text="Como pagar (alias, CBU, efectivo...). Se agrega al mensaje de cobranza por WhatsApp.",
+    )
+    wa_offer_message = models.TextField(
+        blank=True, default="",
+        help_text="Texto de ofertas que se manda por WhatsApp a cada cliente.",
+    )
     members = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name="pyme_businesses",
         help_text="Usuarios que pueden entrar a este ERP.",
@@ -1396,6 +1404,7 @@ class PymeClient(models.Model):
     name = models.CharField(max_length=120)
     current_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     price_list = models.CharField(max_length=10, choices=PRICE_LIST_CHOICES, default=RETAIL)
+    phone = models.CharField(max_length=30, blank=True, default="", help_text="Celular con codigo de area, ej: 351 6123456.")
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -1416,10 +1425,17 @@ class PymeProduct(models.Model):
     code = models.CharField(max_length=24)
     name = models.CharField(max_length=120)
     UNIT_CHOICES = [("u", "unidad"), ("kg", "kg")]
+    OWN = "propia"
+    RESALE = "reventa"
+    KIND_CHOICES = [(OWN, "Elaboracion propia"), (RESALE, "Reventa")]
 
     suggested_price = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Precio minorista.")
     wholesale_price = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Precio mayorista (0 = usa el minorista).")
     sale_unit = models.CharField(max_length=3, choices=UNIT_CHOICES, default="u")
+    kind = models.CharField(
+        max_length=10, choices=KIND_CHOICES, default=OWN,
+        help_text="Reventa: se compra hecho y se vende igual (lleva stock y costo por compra). Propia: se elabora.",
+    )
     counts_as_unit = models.BooleanField(
         default=True,
         help_text="Desmarcar para cargos que no son mercaderia (ej: envio): no suman docenas/unidades vendidas.",
@@ -1488,8 +1504,33 @@ class PymeCostItem(models.Model):
         return f"{self.category.name} - {self.name}"
 
 
+class PymeOrder(SoftDeleteModel):
+    """Pedido: agrupa varias lineas (PymeSale) de un mismo cliente y genera el comprobante no fiscal."""
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="orders")
+    number = models.PositiveIntegerField()
+    date = models.DateField(default=timezone.localdate)
+    client = models.ForeignKey(PymeClient, on_delete=models.PROTECT, related_name="orders")
+    paid = models.BooleanField(default=True)
+    notes = models.CharField(max_length=240, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-number"]
+        verbose_name = "PyME pedido"
+        verbose_name_plural = "PyME pedidos"
+        constraints = [
+            models.UniqueConstraint(fields=["business", "number"], name="pymeorder_business_number_uniq"),
+        ]
+
+    def __str__(self):
+        return f"Pedido {self.number} - {self.client}"
+
+
 class PymeSale(SoftDeleteModel):
     business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="sales")
+    order = models.ForeignKey(PymeOrder, null=True, blank=True, on_delete=models.SET_NULL, related_name="lines")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     import_key = models.CharField(max_length=180, unique=True, null=True, blank=True)
     source_file = models.CharField(max_length=120, blank=True, default="")
@@ -1534,6 +1575,11 @@ class PymeCost(SoftDeleteModel):
     supplier = models.CharField(max_length=120, blank=True, default="")
     paid = models.BooleanField(default=True)
     notes = models.CharField(max_length=240, blank=True, default="")
+    product = models.ForeignKey(
+        "PymeProduct", null=True, blank=True, on_delete=models.SET_NULL, related_name="purchases",
+        help_text="Si es compra de un producto de reventa: cual (suma stock y define su costo).",
+    )
+    product_quantity = models.DecimalField(max_digits=12, decimal_places=3, default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1639,6 +1685,29 @@ class PymeStockMovement(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.date} {self.get_kind_display()} {self.supply.name} {self.quantity}"
+
+
+class PymeProductAdjustment(SoftDeleteModel):
+    """Ajuste de stock de un producto de reventa: merma (se rompio, vencio) o diferencia de conteo."""
+
+    REASON_CHOICES = [("merma", "Merma"), ("conteo", "Ajuste por conteo"), ("otro", "Otro")]
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="product_adjustments")
+    product = models.ForeignKey(PymeProduct, on_delete=models.CASCADE, related_name="adjustments")
+    date = models.DateField(default=timezone.localdate)
+    quantity = models.DecimalField(max_digits=12, decimal_places=3, help_text="Con signo: negativo resta stock.")
+    reason = models.CharField(max_length=10, choices=REASON_CHOICES, default="merma")
+    notes = models.CharField(max_length=240, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "PyME ajuste de stock de producto"
+        verbose_name_plural = "PyME ajustes de stock de productos"
+
+    def __str__(self):
+        return f"{self.date} {self.product.name} {self.quantity}"
 
 
 class PymeAuditLog(models.Model):

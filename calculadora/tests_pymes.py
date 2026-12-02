@@ -18,7 +18,9 @@ from calculadora.models import (
     PymeCost,
     PymeCostCategory,
     PymePayment,
+    PymeOrder,
     PymeProduct,
+    PymeProductAdjustment,
     PymeSale,
     PymeStockMovement,
     PymeSupply,
@@ -201,7 +203,7 @@ class AccessTests(PymeFixtureMixin, TestCase):
 
     def test_member_login_and_outsider_rejected(self):
         bad = self.client.post(self.url, {"action": "login", "username": "beto", "password": "clave-segura-2"})
-        self.assertContains(bad, "Usuario o contrasena incorrectos")
+        self.assertContains(bad, "Usuario o contraseña incorrectos")
         ok = self.client.post(self.url, {"action": "login", "username": "ANA", "password": "clave-segura-1"})
         self.assertRedirects(ok, self.url, fetch_redirect_response=False)
         self.assertContains(self.client.get(self.url), "Carga diaria")
@@ -424,3 +426,166 @@ class PriceListTests(PymeFixtureMixin, TestCase):
         self.client.post(self.url, {"action": "sale", "client": "Vecina", "product_id": self.arabes.id, "quantity": "1"})
         prices = dict(self.business.sales.values_list("client__name", "unit_price"))
         self.assertEqual(prices, {"Almacen": D("9000"), "Vecina": D("12000")})
+
+
+class OrderTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.maple = PymeProduct.objects.create(business=self.business, code="m", name="Maple", suggested_price=D("6000"), wholesale_price=D("5000"))
+        self.login()
+
+    def order(self, **extra):
+        data = {
+            "action": "order", "client": "Almacen", "date": self.today.isoformat(), "paid": "on",
+            "line_product": [self.arabes.id, self.maple.id, self.arabes.id],
+            "line_qty": ["1,5", "2", ""],  # la tercera fila vacia se ignora
+            "line_price": ["10000", "", ""],
+        }
+        data.update(extra)
+        return self.client.post(self.url, data)
+
+    def test_order_creates_numbered_lines_and_uses_price_list(self):
+        PymeClient.objects.create(business=self.business, name="Almacen", price_list=PymeClient.WHOLESALE)
+        response = self.order()
+        order = PymeOrder.objects.get(business=self.business)
+        self.assertEqual(order.number, 1)
+        self.assertIn(f"pedido={order.id}", response["Location"])
+        lines = {line.product.name: (line.quantity, line.unit_price, line.total) for line in order.lines.all()}
+        self.assertEqual(lines, {"Arabes": (D("1.5"), D("10000"), D("15000")), "Maple": (D("2"), D("5000"), D("10000"))})
+        self.order()
+        self.assertEqual(sorted(PymeOrder.objects.values_list("number", flat=True)), [1, 2])
+        # numeracion independiente por negocio
+        other_client = PymeClient.objects.create(business=self.other, name="X")
+        self.assertEqual(PymeOrder.objects.filter(business=self.other).count(), 0)
+        self.assertTrue(other_client)
+
+    def test_order_without_lines_is_rejected(self):
+        self.order(line_qty=["", "", ""])
+        self.assertFalse(PymeOrder.objects.exists())
+        self.assertFalse(PymeSale.objects.exists())
+
+    def test_order_delete_sends_lines_to_trash_and_number_is_not_reused(self):
+        self.order()
+        order = PymeOrder.objects.get()
+        self.client.post(self.url, {"action": "order_delete", "order_id": order.id})
+        self.assertFalse(PymeSale.objects.filter(order=order).exists())
+        self.assertEqual(PymeSale.all_objects.filter(order=order).count(), 2)
+        self.order()
+        self.assertEqual(PymeOrder.objects.get().number, 2)
+
+    def test_receipt_page_and_access(self):
+        client = PymeClient.objects.create(business=self.business, name="Juana Perez", phone="5493516123456")
+        self.order(client="Juana Perez")
+        order = PymeOrder.objects.get()
+        url = reverse("pyme_order", kwargs={"slug": self.business.slug, "order_id": order.id})
+        response = self.client.get(url)
+        self.assertContains(response, "N° 00001")
+        self.assertContains(response, "$ 27.000")  # 15000 + 2 x 6000 (minorista)
+        self.assertContains(response, "https://wa.me/5493516123456?text=Hola%20Juana")
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertTrue(client)
+
+
+class WhatsAppTests(PymeFixtureMixin, TestCase):
+    def test_normalize_phone_variants(self):
+        for raw in ("351 6123456", "0351 15 612-3456", "+54 9 351 612 3456", "351156123456", "54 351 6123456"):
+            self.assertEqual(svc.normalize_phone(raw), "5493516123456", raw)
+        self.assertEqual(svc.normalize_phone("11 2345 6789"), "5491123456789")
+        self.assertEqual(svc.normalize_phone(""), "")
+        with self.assertRaises(svc.FieldError):
+            svc.normalize_phone("123")
+
+    def test_client_phone_and_collection_link(self):
+        self.business.wa_payment_info = "Alias: negocio.mp"
+        self.business.save()
+        self.login()
+        self.client.post(self.url, {"action": "client", "client_name": "Maxi", "phone": "0351 15 6123456"})
+        client = PymeClient.objects.get(business=self.business, name="Maxi")
+        self.assertEqual(client.phone, "5493516123456")
+        self.sale(client_name="Maxi", quantity="1", price="8000", paid=False)
+        response = self.client.get(self.url + "?tab=cuenta")
+        self.assertContains(response, "https://wa.me/5493516123456?text=")
+        self.assertContains(response, "%24%208.000")  # "$ 8.000" en el mensaje
+        self.assertContains(response, "Alias%3A%20negocio.mp")
+
+    def test_bad_phone_shows_error_and_keeps_old(self):
+        client = PymeClient.objects.create(business=self.business, name="Maxi", phone="5493516123456")
+        self.login()
+        response = self.client.post(self.url, {"action": "client_update", "client_id": client.id, "current_price": "0", "active": "on", "phone": "12"}, follow=True)
+        self.assertContains(response, "Telefono")
+        client.refresh_from_db()
+        self.assertEqual(client.phone, "5493516123456")
+
+
+class ResaleTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.mercaderia = PymeCostCategory.objects.create(business=self.business, name="MERCADERIA REVENTA")
+        self.pata = PymeProduct.objects.create(business=self.business, code="pm", name="Pata muslo", sale_unit="kg", kind=PymeProduct.RESALE, suggested_price=D("5000"))
+        self.login()
+
+    def buy(self, qty, amount, **extra):
+        data = {"action": "cost", "date": self.today.isoformat(), "category_id": self.mercaderia.id, "item": "PATA MUSLO",
+                "amount": amount, "paid": "on", "resale_product_id": self.pata.id, "resale_quantity": qty}
+        data.update(extra)
+        return self.client.post(self.url, data)
+
+    def row(self):
+        period = svc.resolve_period(QueryDict(""), today=self.today, reference_day=self.today)
+        return next(r for r in svc.product_margins(self.business, period, self.today) if r["product"].id == self.pata.id)
+
+    def test_purchase_sale_and_adjustments_drive_stock_cost_and_margin(self):
+        self.buy("20", "60.000")      # 3000/kg
+        self.buy("10", "40000")       # 4000/kg -> promedio 100000/30 = 3333,33
+        self.sale(product=self.pata, quantity="5", price="5000")
+        row = self.row()
+        self.assertEqual(row["stock"], D("25"))
+        self.assertEqual(round(row["avg_cost"], 2), D("3333.33"))
+        self.assertEqual(round(row["unit_margin"], 2), D("1666.67"))
+        self.assertEqual(round(row["gross_profit"], 2), D("8333.33"))
+        self.client.post(self.url, {"action": "product_adjust", "product_id": self.pata.id, "reason": "merma", "quantity": "1,5"})
+        self.assertEqual(self.row()["stock"], D("23.5"))
+        self.client.post(self.url, {"action": "product_adjust", "product_id": self.pata.id, "reason": "conteo", "quantity": "22"})
+        self.assertEqual(self.row()["stock"], D("22"))
+        self.assertEqual(PymeProductAdjustment.objects.count(), 2)
+
+    def test_editing_cost_can_unlink_purchase_and_own_products_have_no_stock(self):
+        self.buy("10", "30000")
+        cost = PymeCost.objects.get(product=self.pata)
+        self.client.post(self.url, {"action": "cost_update", "cost_id": cost.id, "date": self.today.isoformat(),
+                                    "category_id": self.mercaderia.id, "item": "PATA MUSLO", "amount": "30000", "resale_product_id": ""})
+        cost.refresh_from_db()
+        self.assertIsNone(cost.product_id)
+        self.assertEqual(self.row()["stock"], D("0"))
+        period = svc.resolve_period(QueryDict(""), today=self.today, reference_day=self.today)
+        own = next(r for r in svc.product_margins(self.business, period, self.today) if r["product"].id == self.arabes.id)
+        self.assertIsNone(own["stock"])
+
+    def test_cannot_link_purchase_to_own_product_and_page_renders(self):
+        self.buy("5", "1000", resale_product_id=self.arabes.id)
+        self.assertFalse(PymeCost.objects.exists())  # 404 dentro de la transaccion: no se guarda nada
+        response = self.client.get(self.url + "?tab=productos")
+        self.assertContains(response, "Productos: stock y margen")
+        self.assertContains(response, "Compra de producto de reventa")
+
+    def test_wizard_catalog_sets_kind(self):
+        brand_url = reverse("pyme_brand", kwargs={"slug": self.business.slug})
+        self.client.post(brand_url, {"action": "productos", "pick": ["Pollo entero", "Milanesas de pollo"]})
+        kinds = dict(self.business.products.filter(name__in=["Pollo entero", "Milanesas de pollo"]).values_list("name", "kind"))
+        self.assertEqual(kinds, {"Pollo entero": "reventa", "Milanesas de pollo": "propia"})
+
+
+class MetricsChartTests(PymeFixtureMixin, TestCase):
+    def test_monthly_chart_data_and_mixed_units_kpis(self):
+        self.login()
+        self.sale(quantity="2", price="10000")
+        response = self.client.get(self.url + "?tab=metricas")
+        self.assertContains(response, 'id="monthlyChartData"')
+        self.assertContains(response, "Docenas vendidas")  # un solo tipo de unidad: se mantienen los KPIs por unidad
+        PymeProduct.objects.create(business=self.business, code="kg1", name="Pechuga", sale_unit="kg")
+        response = self.client.get(self.url + "?tab=metricas")
+        self.assertContains(response, "Punto de equilibrio")
+        self.assertNotContains(response, "Docenas vendidas")
+        monthly = response.context["charts"]["monthly_json"]
+        self.assertTrue(any(row["sales"] == 20000.0 for row in monthly))

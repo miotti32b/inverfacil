@@ -28,6 +28,7 @@ from .models import (
     PymeCostItem,
     PymeProduct,
     PymeClient,
+    PymeOrder,
     PymePayment,
     PymeSupply,
     PymeStockMovement,
@@ -234,6 +235,7 @@ class PymeBusinessAdmin(admin.ModelAdmin):
         ("Unidad de venta", {"fields": ("unit_singular", "unit_plural", "unit_short")}),
         ("Marca", {"fields": ("logo", "color_primary", "color_primary_dark", "color_accent", "color_accent_soft")}),
         ("Aviso al entrar", {"fields": ("notice_text", "notice_link")}),
+        ("WhatsApp", {"fields": ("wa_payment_info", "wa_offer_message")}),
         (None, {"fields": ("created_at",)}),
     )
 
@@ -280,10 +282,21 @@ class PymeProductAdmin(admin.ModelAdmin):
 
 @admin.register(PymeClient)
 class PymeClientAdmin(admin.ModelAdmin):
-    list_display = ("name", "business", "current_price", "active")
-    list_filter = ("business", "active")
-    search_fields = ("name",)
+    list_display = ("name", "business", "price_list", "phone", "current_price", "active")
+    list_filter = ("business", "active", "price_list")
+    search_fields = ("name", "phone")
     readonly_fields = ("created_at",)
+
+
+@admin.register(PymeOrder)
+class PymeOrderAdmin(admin.ModelAdmin):
+    list_display = ("number", "business", "date", "client", "paid", "deleted_at")
+    list_filter = ("business", "paid")
+    search_fields = ("client__name",)
+    readonly_fields = ("created_at",)
+
+    def get_queryset(self, request):
+        return PymeOrder.all_objects.select_related("business", "client")
 
 
 @admin.register(PymeCostCategory)
