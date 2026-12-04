@@ -233,7 +233,7 @@ Clientes del negocio: {", ".join(clients)}"""
                 start = svc.month_start(today)
             end = svc.add_months(start, 1) - timedelta(days=1)
             rows = wsvc.movement_rows(self.business, start, end, money)
-            totals, bars = wsvc.period_totals(rows, money)
+            totals, bars = wsvc.period_totals(rows, money, wsvc.business_profit_by_day(self.business, start, end))
             spent = {}
             for row in rows:
                 if row["movement"].kind == "expense" and row["movement"].category_id:
@@ -241,6 +241,7 @@ Clientes del negocio: {", ".join(clients)}"""
             budgets = wsvc.budget_rows(self.business, start.year, start.month, spent, money, end)
             return {
                 "mes": f"{start:%Y-%m}", "ingresos": float(totals["income"]), "gastos": float(totals["expense"]),
+                "ganancia_neta_negocio": float(totals["business_profit"]), "ingresos_personales": float(totals["personal_income"]),
                 "retiros_del_negocio": float(totals["withdrawals"]), "ahorro": float(totals["saved"]),
                 "tasa_ahorro_pct": float(totals["savings_rate"]) if totals["savings_rate"] is not None else None,
                 "gastos_por_categoria": [{"categoria": b["name"], "total": float(b["total"])} for b in bars],

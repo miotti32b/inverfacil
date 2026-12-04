@@ -363,7 +363,12 @@ def pyme_wallet(request, slug):
         if return_url and return_url.startswith("/") and url_has_allowed_host_and_scheme(return_url, allowed_hosts={request.get_host()}):
             return redirect(return_url)
         tab = tab if tab in TABS else "inicio"
-        return redirect(f"{urls['wallet']}?tab={tab}&anio={year}&mes={month}")
+        url = f"{urls['wallet']}?tab={tab}&anio={year}&mes={month}"
+        # Despues de guardar, los formularios siguen con la ultima fecha usada (no vuelven a hoy).
+        used = svc.safe_day(request.POST.get("date") or request.POST.get("first_date"), default=None) if request.method == "POST" else None
+        if used:
+            url += f"&fecha={used.isoformat()}"
+        return redirect(url)
 
     if request.method == "POST" and not business.user_can_edit(request.user):
         messages.error(request, "Tu usuario es de solo lectura: podés ver todo, pero no cargar, editar ni borrar.")
@@ -394,11 +399,20 @@ def pyme_wallet(request, slug):
     has_usd_accounts = business.wallet_accounts.filter(kind=PersonalAccount.USD).exists()
     money = wsvc.WalletMoney.load(request.session.get(session_key, "ARS"), need_rates=True)
 
+    entry_date = svc.safe_day(request.GET.get("fecha"), default=today)
+    if entry_date > today + timedelta(days=svc.MAX_FUTURE_DAYS):
+        entry_date = today
+
     rows = wsvc.movement_rows(business, start, end, money)
-    totals, bars = wsvc.period_totals(rows, money)
+    totals, bars = wsvc.period_totals(rows, money, wsvc.business_profit_by_day(business, start, end))
     prev_start = svc.add_months(start, -1)
-    prev_rows = wsvc.movement_rows(business, prev_start, start - timedelta(days=1), money)
-    prev_totals, prev_bars = wsvc.period_totals(prev_rows, money)
+    prev_end = start - timedelta(days=1)
+    prev_rows = wsvc.movement_rows(business, prev_start, prev_end, money)
+    prev_totals, prev_bars = wsvc.period_totals(prev_rows, money, wsvc.business_profit_by_day(business, prev_start, prev_end))
+
+    evolution_category = None
+    if request.GET.get("cat"):
+        evolution_category = business.wallet_categories.filter(pk=request.GET["cat"], kind="expense").first() if request.GET["cat"].isdigit() else None
 
     spent_ars = {}
     for row in rows:
@@ -418,6 +432,8 @@ def pyme_wallet(request, slug):
         previous_bars=prev_bars, budgets=budgets if is_current_month else [], pending=pending,
         card_alerts=card_alerts, goals=goals, withdrawal=withdrawal, balances=balances, money=money,
     )
+
+    evolution = wsvc.monthly_evolution(business, today, money, category=evolution_category)
 
     history_date = svc.safe_day(request.GET.get("hist_fecha"), default=None)
     history_qs = business.wallet_movements.select_related("category", "account").filter(date__lte=today + timedelta(days=7))
@@ -452,7 +468,10 @@ def pyme_wallet(request, slug):
         "prev_totals": prev_totals,
         "bars": bars,
         "daily": wsvc.daily_rows(rows, money),
-        "evolution": wsvc.monthly_evolution(business, today, money),
+        "evolution": evolution,
+        "evolution_average": (sum((r["expense"] for r in evolution), ZERO) / len(evolution)) if evolution else ZERO,
+        "evolution_category": evolution_category,
+        "entry_date": entry_date,
         "budgets": budgets,
         "balances": balances,
         "balance_totals": balance_totals,

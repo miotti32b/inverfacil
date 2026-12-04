@@ -88,7 +88,7 @@
               <form method="get" class="inline"><input type="hidden" name="tab" value="inicio"><select name="mes" aria-label="Mes">{% for n,name in months %}<option value="{{ n }}" {% if n == month %}selected{% endif %}>{{ name }}</option>{% endfor %}</select><select name="anio" aria-label="Año">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select><button class="btn small primary" type="submit">Ver</button></form>
             </div>
             <div class="panel-body kpis">
-              <div class="kpi income"><span>Entro</span><strong>{{ totals.income|money:sym }}</strong><small>Retiros de {{ business.name }}: {{ totals.withdrawals|money:sym }}</small></div>
+              <div class="kpi income"><span>Entró</span><strong>{{ totals.income|money:sym }}</strong><small>Ganancia neta de {{ business.name }} {{ totals.business_profit|money:sym }}{% if totals.personal_income %} + ingresos {{ totals.personal_income|money:sym }}{% endif %}{% if totals.withdrawals %} · retiraste {{ totals.withdrawals|money:sym }}{% endif %}</small></div>
               <div class="kpi expense"><span>Gastaste</span><strong>{{ totals.expense|money:sym }}</strong><small>Mes anterior {{ prev_totals.expense|money:sym }}</small></div>
               <div class="kpi {% if totals.saved >= 0 %}ok{% else %}bad{% endif %}"><span>Ahorraste</span><strong>{{ totals.saved|money:sym }}</strong><small>{% if totals.savings_rate is not None %}{{ totals.savings_rate|whole }}% de lo que entro{% else %}Sin ingresos cargados{% endif %}</small></div>
               <div class="kpi"><span>Patrimonio</span><strong>{{ balance_totals.net_worth_ars|money:sym }}</strong><small>Cuentas - deuda de tarjetas</small></div>
@@ -103,7 +103,7 @@
               <form method="post" class="form-grid">{% csrf_token %}<input type="hidden" name="action" value="withdrawal">
                 <label class="field"><span>Monto</span><input name="amount" inputmode="decimal" value="{% if withdrawal.suggested > 0 %}{{ withdrawal.suggested|floatformat:0 }}{% endif %}" required></label>
                 <label class="field"><span>A la cuenta</span><select name="account_id">{% for a in active_accounts %}{% if a.kind != 'card' %}<option value="{{ a.id }}">{{ a.name }}</option>{% endif %}{% endfor %}</select></label>
-                <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}"></label>
+                <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ entry_date|date:'Y-m-d' }}"></label>
                 <button class="btn primary full" type="submit">Registrar retiro</button>
               </form>
               <details><summary class="muted" style="cursor:pointer;font-size:13px;font-weight:800">Cómo se calcula / cambiar</summary>
@@ -146,7 +146,7 @@
               <label class="field"><span>Categoría</span><select name="category_id">{% for c in expense_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
               <label class="field"><span>Cuenta</span><select name="account_id">{% for a in active_accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></label>
               <label class="field wide"><span>Descripción</span><input name="description" placeholder="Ej: supermercado"></label>
-              <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}"></label>
+              <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ entry_date|date:'Y-m-d' }}"></label>
               <button class="btn primary full" type="submit">Guardar gasto</button>
             </form>
             <form method="post" class="subpanel form-grid" id="f-income" hidden>{% csrf_token %}<input type="hidden" name="action" value="income">
@@ -154,14 +154,14 @@
               <label class="field"><span>Categoría</span><select name="category_id">{% for c in income_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
               <label class="field"><span>Cuenta</span><select name="account_id">{% for a in active_accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></label>
               <label class="field wide"><span>Descripción</span><input name="description"></label>
-              <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}"></label>
+              <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ entry_date|date:'Y-m-d' }}"></label>
               <p class="muted full" style="font-size:12px;margin:0">Para plata que sacas de {{ business.name }} usa "Registrar retiro" en Inicio: asi se descuenta del retiro sugerido.</p>
               <button class="btn gold full" type="submit">Guardar ingreso</button>
             </form>
             <form method="post" class="subpanel form-grid" id="f-transfer" hidden>{% csrf_token %}<input type="hidden" name="action" value="transfer">
               <label class="field"><span>Desde</span><select name="from_account_id">{% for a in active_accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></label>
               <label class="field"><span>Hacia</span><select name="to_account_id">{% for a in active_accounts %}<option value="{{ a.id }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
-              <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}"></label>
+              <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ entry_date|date:'Y-m-d' }}"></label>
               <label class="field"><span>Sale</span><input name="amount_from" inputmode="decimal" required></label>
               <label class="field"><span>Entra (si cambia de moneda)</span><input name="amount_to" inputmode="decimal" placeholder="Ej: US$ comprados"></label>
               <label class="field"><span>Nota</span><input name="notes" placeholder="Pago tarjeta, compra de dolares..."></label>
@@ -172,7 +172,7 @@
               <label class="field"><span>Total</span><input name="total_amount" inputmode="decimal" required></label>
               <label class="field"><span>Cuotas</span><input name="installments" inputmode="numeric" value="3" required></label>
               <label class="field"><span>Tarjeta</span><select name="account_id">{% for a in active_accounts %}<option value="{{ a.id }}" {% if a.kind == 'card' %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
-              <label class="field"><span>Primera cuota</span><input type="date" name="first_date" value="{{ today|date:'Y-m-d' }}"></label>
+              <label class="field"><span>Primera cuota</span><input type="date" name="first_date" value="{{ entry_date|date:'Y-m-d' }}"></label>
               <label class="field full"><span>Categoría</span><select name="category_id">{% for c in expense_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
               <button class="btn primary full" type="submit">Cargar cuotas</button>
             </form>
@@ -257,10 +257,17 @@
 
     {# ===================== EVOLUCION ===================== #}
     <section class="app-section" id="evolucion" hidden>
-      <section class="panel"><div class="panel-head"><div><h2>Últimos 12 meses</h2><p>Lo que entra vs. lo que gastas, y que % ahorras.</p></div></div>
+      <section class="panel"><div class="panel-head"><div><h2>Últimos 12 meses{% if evolution_category %} · {{ evolution_category.name }}{% endif %}</h2><p>{% if evolution_category %}Cuánto gastaste por mes en {{ evolution_category.name }}. Promedio: {{ evolution_average|money:sym }} por mes.{% else %}Lo que entra (ganancia neta de {{ business.name }} + ingresos personales) vs. lo que gastás, y qué % ahorrás.{% endif %}</p></div>
+          <form method="get" class="inline"><input type="hidden" name="tab" value="evolucion"><select name="cat" aria-label="Filtrar por categoría" onchange="this.form.submit()"><option value="">Todos los gastos</option>{% for c in expense_categories %}<option value="{{ c.id }}" {% if evolution_category and c.id == evolution_category.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select><noscript><button class="btn small primary" type="submit">Ver</button></noscript></form>
+        </div>
         <div class="panel-body">
-          <div class="evo">{% for r in evolution %}<div class="evo-col" title="Entro {{ r.income|money:sym }} · Gastaste {{ r.expense|money:sym }}"><div class="evo-bars"><i class="in" style="height:{{ r.income_pct }}%"></i><i class="out" style="height:{{ r.expense_pct }}%"></i></div><span>{{ r.label }}</span><b class="{% if r.rate is not None and r.rate < 0 %}muted{% endif %}">{% if r.rate is not None %}{{ r.rate|whole }}%{% else %}—{% endif %}</b></div>{% endfor %}</div>
-          <div class="legend"><span><i style="background:#22a06b"></i>Entro</span><span><i style="background:#f04438"></i>Gastaste</span><span>% = tasa de ahorro</span></div>
+          {% if evolution_category %}
+          <div class="evo">{% for r in evolution %}<div class="evo-col" title="{{ r.label }}: {{ r.expense|money:sym }}"><div class="evo-bars"><i class="out" style="height:{{ r.expense_pct }}%;width:26px"></i></div><span>{{ r.label }}</span><b>{{ r.expense|money:sym }}</b></div>{% endfor %}</div>
+          <div class="legend"><span><i style="background:#f04438"></i>Gastado en {{ evolution_category.name }}</span><a href="?tab=evolucion" class="btn small">Ver todo</a></div>
+          {% else %}
+          <div class="evo">{% for r in evolution %}<div class="evo-col" title="Entró {{ r.income|money:sym }} · Gastaste {{ r.expense|money:sym }}"><div class="evo-bars"><i class="in" style="height:{{ r.income_pct }}%"></i><i class="out" style="height:{{ r.expense_pct }}%"></i></div><span>{{ r.label }}</span><b class="{% if r.rate is not None and r.rate < 0 %}muted{% endif %}">{% if r.rate is not None %}{{ r.rate|whole }}%{% else %}—{% endif %}</b></div>{% endfor %}</div>
+          <div class="legend"><span><i style="background:#22a06b"></i>Entró</span><span><i style="background:#f04438"></i>Gastaste</span><span>% = tasa de ahorro</span></div>
+          {% endif %}
         </div>
       </section>
       <div class="grid even" style="margin-top:14px">

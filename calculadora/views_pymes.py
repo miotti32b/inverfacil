@@ -13,7 +13,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.db import IntegrityError, transaction
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -907,7 +907,9 @@ def _erp_context(request, business, urls, today):
     trash.sort(key=lambda row: row["deleted_at"], reverse=True)
 
     years = {d.year for d in business.sales.dates("date", "year")} | {d.year for d in business.costs.dates("date", "year")} | {today.year}
-    products = list(business.products.filter(active=True).order_by("-counts_as_unit", "name"))
+    # El mas vendido de los ultimos 90 dias queda primero (es el que aparece elegido al cargar una venta).
+    recent_sales = Count("sales", filter=Q(sales__deleted_at__isnull=True, sales__date__gte=today - timedelta(days=90)))
+    products = list(business.products.filter(active=True).annotate(recent_sales=recent_sales).order_by("-counts_as_unit", "-recent_sales", "name"))
     active_clients = list(business.clients.filter(active=True).order_by("name").values_list("name", flat=True))
 
     return {

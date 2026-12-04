@@ -181,18 +181,40 @@ def movement_rows(business, start, end, money):
     return rows
 
 
-def period_totals(rows, money):
+def business_profit_by_day(business, start, end):
+    """Ganancia neta del ERP (ventas - costos) por dia, en pesos."""
+    from .models import PymeCost, PymeSale
+
+    days = defaultdict(lambda: ZERO)
+    for row in PymeSale.objects.filter(business=business, date__gte=start, date__lte=end).values("date").annotate(total=Sum("total")):
+        days[row["date"]] += row["total"] or ZERO
+    for row in PymeCost.objects.filter(business=business, date__gte=start, date__lte=end).values("date").annotate(total=Sum("amount")):
+        days[row["date"]] -= row["total"] or ZERO
+    return days
+
+
+def period_totals(rows, money, business_profit=None):
+    """Totales del periodo.
+
+    Lo que entra = ganancia neta del ERP + ingresos personales. Los retiros del negocio NO suman aparte
+    (ya estan dentro de la ganancia neta); se muestran como dato y siguen moviendo el saldo de la cuenta.
+    """
     from .models import PersonalWalletMovement
 
-    totals = {"income": ZERO, "expense": ZERO, "withdrawals": ZERO}
+    totals = {"income": ZERO, "personal_income": ZERO, "business_profit": ZERO, "expense": ZERO, "withdrawals": ZERO}
+    for day, value in (business_profit or {}).items():
+        totals["business_profit"] += money(value, day)
+    totals["income"] = totals["business_profit"]
     by_category = defaultdict(lambda: {"total": ZERO, "color": "#776b5e", "id": None})
     for row in rows:
         movement = row["movement"]
         value = money(row["ars"], movement.date)
         if movement.kind == PersonalWalletMovement.INCOME:
-            totals["income"] += value
             if movement.source == PersonalWalletMovement.SOURCE_WITHDRAWAL:
                 totals["withdrawals"] += value
+            else:
+                totals["income"] += value
+                totals["personal_income"] += value
         else:
             totals["expense"] += value
             name = movement.category.name if movement.category_id else "Sin categoria"
@@ -210,12 +232,24 @@ def period_totals(rows, money):
     return totals, bars
 
 
-def monthly_evolution(business, today, money, months=12):
+def monthly_evolution(business, today, money, months=12, category=None):
+    """Ultimos meses: lo que entra (ganancia neta del ERP + ingresos personales) vs. lo que se gasta.
+
+    Con category, solo los gastos de esa categoria (para ver como evoluciona, ej. Alimentacion).
+    """
     from .models import PersonalWalletMovement
 
     start = svc.add_months(svc.month_start(today), -(months - 1))
     buckets = {(m.year, m.month): {"income": ZERO, "expense": ZERO} for m in svc.iter_months(start, today)}
-    for movement in business.wallet_movements.filter(date__gte=start, date__lte=today).select_related("account"):
+    movements = business.wallet_movements.filter(date__gte=start, date__lte=today).select_related("account")
+    if category is not None:
+        movements = movements.filter(kind=PersonalWalletMovement.EXPENSE, category=category)
+    else:
+        for day, value in business_profit_by_day(business, start, today).items():
+            buckets[(day.year, day.month)]["income"] += money(value, day)
+    for movement in movements:
+        if movement.source == PersonalWalletMovement.SOURCE_WITHDRAWAL:
+            continue  # ya esta dentro de la ganancia neta del negocio
         value = money(money.to_ars(movement.amount, movement.currency, movement.date), movement.date)
         key = "income" if movement.kind == PersonalWalletMovement.INCOME else "expense"
         buckets[(movement.date.year, movement.date.month)][key] += value

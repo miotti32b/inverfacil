@@ -349,3 +349,54 @@ class FloatingAssistantTests(AssistantTests):
         erp = reverse("pyme_erp", kwargs={"slug": self.business.slug})
         response = self.client.post(self.url, {"action": "expense", "amount": "100", "account_id": self.cash.id, "return_url": erp + "?tab=metricas"})
         self.assertRedirects(response, erp + "?tab=metricas", fetch_redirect_response=False)
+
+
+class WalletImprovementsDec2026Tests(WalletBase):
+    def test_after_saving_forms_keep_last_used_date(self):
+        old_day = self.today - timedelta(days=3)
+        response = self.client.post(self.url, {"action": "expense", "amount": "500", "account_id": self.cash.id,
+                                               "category_id": self.food.id, "date": old_day.isoformat()})
+        self.assertIn(f"fecha={old_day.isoformat()}", response["Location"])
+        page = self.client.get(response["Location"])
+        self.assertContains(page, f'name="date" value="{old_day.isoformat()}"')
+        self.assertContains(self.client.get(self.url), f'name="date" value="{self.today.isoformat()}"')
+
+    def test_income_includes_business_net_profit_without_double_counting_withdrawals(self):
+        client = PymeClient.objects.create(business=self.business, name="C")
+        category = PymeCostCategory.objects.create(business=self.business, name="CARNE")
+        PymeSale.objects.create(business=self.business, client=client, quantity=1, unit_price=D("500000"), date=self.today)
+        PymeCost.objects.create(business=self.business, category=category, item="x", amount=D("200000"), date=self.today)
+        self.post(action="withdrawal", amount="100000", account_id=self.bank.id)
+        self.post(action="income", amount="50000", account_id=self.bank.id)
+        self.post(action="expense", amount="30000", account_id=self.bank.id, category_id=self.food.id)
+        start = self.today.replace(day=1)
+        money = wsvc.WalletMoney()
+        totals, _ = wsvc.period_totals(wsvc.movement_rows(self.business, start, self.today, money), money,
+                                       wsvc.business_profit_by_day(self.business, start, self.today))
+        self.assertEqual(totals["business_profit"], D("300000"))
+        self.assertEqual(totals["income"], D("350000"))  # ganancia neta + ingreso personal; el retiro no suma de nuevo
+        self.assertEqual(totals["withdrawals"], D("100000"))
+        self.assertEqual(totals["saved"], D("320000"))
+        evolution = wsvc.monthly_evolution(self.business, self.today, money)
+        self.assertEqual(evolution[-1]["income"], D("350000"))
+
+    def test_evolution_can_be_filtered_by_category(self):
+        transport = self.business.wallet_categories.get(name="Transporte")
+        self.post(action="expense", amount="1000", account_id=self.cash.id, category_id=self.food.id)
+        self.post(action="expense", amount="700", account_id=self.cash.id, category_id=transport.id)
+        rows = wsvc.monthly_evolution(self.business, self.today, wsvc.WalletMoney(), category=self.food)
+        self.assertEqual(rows[-1]["expense"], D("1000"))
+        self.assertEqual(rows[-1]["income"], D("0"))
+        page = self.client.get(self.url + f"?tab=evolucion&cat={self.food.id}")
+        self.assertContains(page, "Últimos 12 meses · Alimentacion")
+
+    def test_best_selling_product_is_first_in_sale_form(self):
+        rare = PymeProduct.objects.create(business=self.business, code="a", name="Abiertas")
+        best = PymeProduct.objects.create(business=self.business, code="b", name="Arabes")
+        client = PymeClient.objects.create(business=self.business, name="C")
+        for _ in range(3):
+            PymeSale.objects.create(business=self.business, client=client, product=best, quantity=1, unit_price=1, date=self.today)
+        PymeSale.objects.create(business=self.business, client=client, product=rare, quantity=1, unit_price=1, date=self.today)
+        html = self.client.get(reverse("pyme_erp", kwargs={"slug": self.business.slug})).content.decode()
+        select = html[html.index('name="line_product"'):]
+        self.assertLess(select.index(">Arabes<"), select.index(">Abiertas<"))
