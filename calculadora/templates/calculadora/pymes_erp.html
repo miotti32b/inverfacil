@@ -60,6 +60,12 @@
       .metrics-head .filters.open{order:5;flex-basis:100%}
       .pfilters select,.pfilters input{flex:1 1 45%}.wa-settings,.web-link{flex-wrap:wrap}
     }
+    .pay-rows{display:grid;gap:8px}.pay-head,.pay-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 34px;gap:8px;align-items:center}.pay-head span{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.07em}
+    .pay-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pay-foot .pay-note{margin:0}
+    .clients-table .inline-price{justify-content:flex-start}.clients-table .check{height:auto}.clients-table .check input{width:18px;height:18px;padding:0}.phone-form input{min-width:140px;padding:8px 10px}
+    .contact-btn{background:#1f8f4e;border-color:#18723e;color:#fff;white-space:nowrap}
+    .seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 10px;font-weight:900;cursor:pointer}.seg button.on{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.seg button:disabled{opacity:.4;cursor:not-allowed}
+    .news-card{width:min(520px,100%)}.news-badge{display:inline-block;background:var(--gold);color:#3a1d0b;font-weight:950;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px;margin-bottom:8px}.news-list{margin:0 0 14px;padding-left:18px;display:grid;gap:8px;font-size:14px;line-height:1.4}
     .subform{grid-column:1/-1;border:1px dashed var(--line);border-radius:8px;padding:10px 10px 0;background:#fffdf5}.subform legend{font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:0 6px}
     .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini-list{display:grid;gap:8px}.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.mini span{color:var(--muted);font-size:12px}.mini strong{font-size:13px}.mini-actions{display:flex;gap:5px;align-items:center}.mini-actions form{margin:0}.mini-btn{min-width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fffaf0;color:var(--ink);font-weight:950;cursor:pointer;padding:0 7px}.mini-btn.danger{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.mini-btn.ok{background:#ecfdf3;color:var(--ok);border-color:#abefc6}
     .sheet{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:13px}th{background:var(--soft);font-size:11px;color:#6b4f16;text-transform:uppercase;letter-spacing:.07em}td.right,th.right{text-align:right}tr:last-child td{border-bottom:0}tfoot td{font-weight:950;background:#fffaf0}.pill{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:900;background:#ecfdf3;color:var(--ok);border:1px solid #abefc6}.pill.warn{background:#fffaeb;color:var(--warn);border-color:#fedf89}.pill.bad{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.pill.neutral{background:#f4f1ea;color:var(--muted);border-color:var(--line)}.inline-price{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:0}.inline-price input{width:116px;padding:8px 9px}.inline-price .mini-btn{flex:0 0 auto}
@@ -149,9 +155,11 @@
                     </div>
                   </div>
                   <div class="full order-foot"><button class="btn" type="button" id="addLine">+ Agregar producto</button><strong>Total <span id="orderTotal">$ 0</span></strong></div>
-                  <label class="field"><span>Forma de pago</span><select name="payment_method" id="salePayMethod">{% for value, label in pay_methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}<option value="cuenta">A cuenta (no pagó)</option></select></label>
-                  <label class="field"><span>Monto recibido</span><input name="amount_paid" id="salePaid" inputmode="decimal" placeholder="= total"></label>
-                  <div class="field wide pay-note" id="salePayNote" aria-live="polite"></div>
+                  <div class="full pay-rows" id="salePayRows">
+                    <div class="pay-head"><span>Cómo pagó</span><span>Monto</span><span></span></div>
+                    <div class="pay-row" data-pay-row><select name="payment_method" data-pay-method aria-label="Medio de pago">{% for value, label in pay_methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}<option value="cuenta">A cuenta (no pagó)</option></select><input name="amount_paid" data-pay-amount inputmode="decimal" placeholder="Monto" aria-label="Monto"><button class="mini-btn danger" type="button" data-pay-remove title="Quitar medio de pago">X</button></div>
+                  </div>
+                  <div class="full pay-foot"><button class="btn small" type="button" id="addPayRow">+ Agregar otro medio de pago</button><span class="pay-note" id="salePayNote" aria-live="polite"></span></div>
                   <label class="field full"><span>Nota</span><input name="notes" placeholder="Detalle opcional"></label>
                 </div>
                 <button class="btn primary full" type="submit" data-save-button>Guardar venta y generar comprobante</button>
@@ -331,52 +339,51 @@
       <section class="app-section" id="clientes" hidden>
         <section class="metrics">
           <div class="metrics-head">
-            <div><h1>Clientes</h1><p>{{ period.label }} · costo variable {{ totals.variable_cost_per_unit|money:sym }} por {{ business.unit_singular }}</p></div>
+            <div><h1>Clientes</h1><p>{{ period.label }} · tocá el nombre para ver su estado de cuenta{% if not mixed_units %} · costo variable {{ totals.variable_cost_per_unit|money:sym }} por {{ business.unit_singular }}{% endif %}</p></div>
           </div>
           <div class="panel-body">
             <div class="sheet">
-              <table>
-                <thead><tr><th>Cliente</th><th class="right">{{ business.unit_plural|capfirst }}</th><th class="right">Monto</th><th class="right" title="Ventas menos costo variable de lo que compro">Contribución</th><th class="right">Precio prom.</th><th class="right">Precio actual</th><th>Lista</th><th>WhatsApp</th><th>Activo</th></tr></thead>
+              <table class="clients-table">
+                <thead><tr><th>Cliente</th><th class="right">Compró</th><th class="right">Saldo</th>{% if not mixed_units %}<th class="right">{{ business.unit_plural|capfirst }}</th><th class="right" title="Ventas menos costo variable de lo que compró">Contribución</th><th class="right">Precio prom.</th><th class="right" title="Precio especial por {{ business.unit_singular }}: se completa solo al venderle">Precio especial</th>{% endif %}<th>Lista</th><th>Celular</th><th></th><th>Activo</th></tr></thead>
                 <tbody>
                   {% for client in clients %}
                   <tr>
                     <td><a class="client-link" href="{% url 'pyme_client' business.slug client.id %}" title="Ver estado de cuenta"><strong>{{ client.name }}</strong></a></td>
-                    <td class="right">{{ client.units|qty }}</td>
                     <td class="right">{{ client.total|money:sym }}</td>
+                    <td class="right">{% if client.balance > 0 %}<span class="pill bad">{{ client.balance|ars }}</span>{% elif client.balance < 0 %}<span class="pill neutral">A favor {{ client.balance|ars }}</span>{% else %}<span class="muted">$ 0</span>{% endif %}</td>
+                    {% if not mixed_units %}
+                    <td class="right">{{ client.units|qty }}</td>
                     <td class="right">{{ client.contribution|money:sym }}</td>
                     <td class="right">{{ client.avg_price|money:sym }}</td>
                     <td class="right">
                       <form class="inline-price" method="post">
-                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
-                        <input name="current_price" value="{{ client.current_price|whole }}" inputmode="decimal" placeholder="{{ client.latest_price|whole }}" aria-label="Precio actual de {{ client.name }}">
-                        <button class="mini-btn" type="submit" title="Guardar precio">OK</button>
+                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="return_tab" value="clientes">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
+                        <input name="current_price" value="{{ client.current_price|whole }}" inputmode="decimal" placeholder="{{ client.latest_price|whole }}" aria-label="Precio especial de {{ client.name }}" onchange="this.form.submit()">
                       </form>
                     </td>
+                    {% endif %}
                     <td>
                       <form class="inline-price" method="post">
-                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
+                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}"><input type="hidden" name="return_tab" value="clientes">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
                         <select name="price_list" onchange="this.form.submit()" aria-label="Lista de precios de {{ client.name }}"><option value="minorista" {% if client.price_list == "minorista" %}selected{% endif %}>Minorista</option><option value="mayorista" {% if client.price_list == "mayorista" %}selected{% endif %}>Mayorista</option></select>
                       </form>
                     </td>
                     <td>
-                      <div class="wa-cell">
-                        <form class="inline-price" method="post">
-                          {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}"><input type="hidden" name="return_tab" value="clientes">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
-                          <input name="phone" value="{{ client.phone_display }}" inputmode="tel" placeholder="351 6123456" aria-label="Celular de {{ client.name }}">
-                          <button class="mini-btn" type="submit" title="Guardar celular">OK</button>
-                        </form>
-                        {% if client.wa_offer_link %}<a class="btn small wa-btn" href="{{ client.wa_offer_link }}" target="_blank" rel="noopener" title="Mandar ofertas por WhatsApp">Ofertas</a>{% endif %}
-                      </div>
+                      <form class="inline-price phone-form" method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}"><input type="hidden" name="return_tab" value="clientes">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}
+                        <input name="phone" value="{{ client.phone_display }}" inputmode="tel" placeholder="351 6123456" aria-label="Celular de {{ client.name }}" onchange="this.form.submit()" title="Se guarda solo al cambiarlo">
+                      </form>
                     </td>
+                    <td><button class="btn small contact-btn" type="button" data-contact data-name="{{ client.name }}" data-phone="{{ client.phone }}" data-balance="{{ client.balance|floatformat:0 }}" data-collect="{{ client.collect_text }}" data-offer="{{ client.offer_text }}">Contactar</button></td>
                     <td>
                       <form class="inline-price" method="post">
-                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}">
+                        {% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}"><input type="hidden" name="return_tab" value="clientes">
                         <label class="check"><input type="checkbox" name="active" {% if client.active %}checked{% endif %} onchange="this.form.submit()"> Activo</label>
                       </form>
                     </td>
                   </tr>
                   {% empty %}
-                  <tr><td colspan="9">Todavia no hay clientes.</td></tr>
+                  <tr><td colspan="11">Todavía no hay clientes.</td></tr>
                   {% endfor %}
                 </tbody>
               </table>
@@ -384,7 +391,7 @@
             <form class="wa-settings" method="post">
               {% csrf_token %}<input type="hidden" name="action" value="wa_settings">
               <label class="field"><span>Cómo te pagan (va en el mensaje de cobranza)</span><textarea name="wa_payment_info" placeholder="Ej: Podés transferir al alias caseritas.agus (Agustina ...) o pagar en efectivo en la próxima entrega.">{{ business.wa_payment_info }}</textarea></label>
-              <label class="field"><span>Mensaje de ofertas (botón "Ofertas" de cada cliente)</span><textarea name="wa_offer_message" placeholder="Ej: Esta semana: 2 kg de pata muslo + 1 maple a $15.000. Pedilo respondiendo este mensaje!">{{ business.wa_offer_message }}</textarea></label>
+              <label class="field"><span>Mensaje de ofertas (opción "Ofertas" del botón Contactar)</span><textarea name="wa_offer_message" placeholder="Ej: Esta semana: 2 kg de pata muslo + 1 maple a $15.000. Pedilo respondiendo este mensaje!">{{ business.wa_offer_message }}</textarea></label>
               <div style="grid-column:1/-1"><button class="btn primary" type="submit">Guardar mensajes de WhatsApp</button></div>
             </form>
           </div>
@@ -652,6 +659,16 @@
   {% endwith %}
 
   <datalist id="clients">{% for client in client_suggestions %}<option value="{{ client }}">{% endfor %}</datalist>
+  {% if announcement %}
+  <div class="modal" id="newsModal" role="dialog" aria-modal="true" aria-labelledby="newsTitle">
+    <div class="modal-card news-card">
+      <div class="news-badge">Novedades</div>
+      <h2 id="newsTitle">{{ announcement.title }}</h2>
+      <ul class="news-list">{% for head, rest in announcement.parts %}<li>{% if head %}<b>{{ head }}:</b> {% endif %}{{ rest }}</li>{% endfor %}</ul>
+      <form class="keep" method="post">{% csrf_token %}<input type="hidden" name="action" value="announcement_seen"><input type="hidden" name="announcement_id" value="{{ announcement.id }}"><input type="hidden" name="return_url" value="{{ request.get_full_path }}"><button class="btn primary full" type="submit">¡Entendido!</button></form>
+    </div>
+  </div>
+  {% endif %}
   {% if business.notice_text %}
   <div class="modal" id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
     <div class="modal-card notice-card">
@@ -664,6 +681,16 @@
     </div>
   </div>
   {% endif %}
+  <div class="modal" id="contactModal" hidden>
+    <div class="modal-card promo-card" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+      <div class="modal-head"><h2 id="contactTitle">Contactar</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
+      <div class="seg" role="tablist" aria-label="Motivo"><button type="button" data-mode="collect">Cobrar saldo</button><button type="button" data-mode="offer">Ofertas</button><button type="button" data-mode="talk">Hablar</button></div>
+      <div class="promo-price" id="contactBalance"></div>
+      <label class="field"><span>Mensaje (podés editarlo)</span><textarea id="contactText" rows="7" class="web-text"></textarea></label>
+      <a class="btn wa-btn full" id="contactSend" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      <p class="muted" id="contactHint" style="font-size:12px;margin:8px 0 0"></p>
+    </div>
+  </div>
   <div class="modal" id="promoModal" hidden>
     <div class="modal-card promo-card" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
       <div class="modal-head"><h2 id="promoTitle">Promocionar</h2><button class="modal-close" type="button" data-modal-close>X</button></div>
@@ -700,7 +727,7 @@
       <label class="field"><span>Nombre</span><input name="client_name" required placeholder="Ej: Bar Centro"></label>
       <label class="field"><span>Celular (para WhatsApp)</span><input name="phone" inputmode="tel" placeholder="Ej: 351 6123456"></label>
       <label class="field"><span>Lista de precios</span><select name="price_list"><option value="minorista">Minorista</option><option value="mayorista">Mayorista</option></select></label>
-      <label class="field"><span>Precio especial por {{ business.unit_singular }} (opcional)</span><input name="current_price" inputmode="decimal" placeholder="Vacio = precio de la lista"></label>
+      {% if not mixed_units %}<label class="field"><span>Precio especial por {{ business.unit_singular }} (opcional)</span><input name="current_price" inputmode="decimal" placeholder="Vacio = precio de la lista"></label>{% endif %}
       <button class="btn primary full" type="submit">Guardar cliente</button>
     </form>
   </div>
@@ -789,7 +816,21 @@
     function fillLinePrice(line,force){const e=lineEls(line);if(!e.product)return;if(force||!e.price.dataset.manual){e.price.value=salePrice(e.product.value);delete e.price.dataset.manual}const opt=e.product.selectedOptions[0];e.unit.textContent=opt?opt.dataset.unit:""}
     function orderCalc(){if(!orderLines)return;let sum=0;orderLines.querySelectorAll("[data-line]").forEach(line=>{const e=lineEls(line);const v=cleanQty(e.qty.value)*clean(e.price.value);e.subtotal.textContent=fmt(v);sum+=v});orderTotal.textContent=fmt(sum);syncPay("sale",sum)}
     // ---- Forma de pago (venta y compra): el monto se completa con el total salvo que lo cambien ----
-    function syncPay(prefix,total){const m=$(prefix+"PayMethod"),p=$(prefix+"Paid"),note=$(prefix+"PayNote");if(!m||!p)return;
+    // Venta: varias filas (medio + monto). Con una sola fila el monto se completa con el total.
+    const payRows=$("salePayRows"),payTpl=payRows&&payRows.querySelector("[data-pay-row]").cloneNode(true);
+    function syncSalePay(total){if(!payRows)return;const rows=[...payRows.querySelectorAll("[data-pay-row]")];
+      rows.forEach((row,i)=>{const m=row.querySelector("[data-pay-method]"),a=row.querySelector("[data-pay-amount]");
+        if(m.value==="cuenta"){a.value="";a.disabled=true;a.placeholder="—"}else{a.disabled=false;a.placeholder="Monto"}});
+      // La primera fila sin monto escrito a mano completa lo que falta.
+      const auto=rows.find(r=>r.querySelector("[data-pay-method]").value!=="cuenta"&&!r.querySelector("[data-pay-amount]").dataset.manual);
+      if(auto){const others=rows.filter(r=>r!==auto).reduce((t,r)=>t+(r.querySelector("[data-pay-method]").value==="cuenta"?0:clean(r.querySelector("[data-pay-amount]").value)),0);auto.querySelector("[data-pay-amount]").value=total-others>0?String(Math.round(total-others)):""}
+      const paid=rows.reduce((t,r)=>t+(r.querySelector("[data-pay-method]").value==="cuenta"?0:clean(r.querySelector("[data-pay-amount]").value)),0),rest=Math.round(total-paid),note=$("salePayNote");note.className="pay-note";
+      if(!total)note.textContent="";else if(rest>0){note.textContent="Quedan "+fmt(rest)+" en la cuenta corriente del cliente";note.classList.add("due")}else{note.textContent=rest<0?"Vuelto: "+fmt(-rest):"✓ Pagado completo";note.classList.add("ok")}}
+    function wirePayRow(row){const m=row.querySelector("[data-pay-method]"),a=row.querySelector("[data-pay-amount]"),tot=()=>clean(orderTotal.textContent);
+      m.addEventListener("change",()=>syncSalePay(tot()));a.addEventListener("input",()=>{a.dataset.manual=a.value?"1":"";syncSalePay(tot())});
+      row.querySelector("[data-pay-remove]").addEventListener("click",()=>{if(payRows.querySelectorAll("[data-pay-row]").length>1)row.remove();else{a.value="";delete a.dataset.manual;m.selectedIndex=0}syncSalePay(tot())})}
+    if(payRows){payRows.querySelectorAll("[data-pay-row]").forEach(wirePayRow);$("addPayRow").addEventListener("click",()=>{const row=payTpl.cloneNode(true);const a=row.querySelector("[data-pay-amount]");a.value="";delete a.dataset.manual;const used=[...payRows.querySelectorAll("[data-pay-method]")].map(x=>x.value);const sel=row.querySelector("[data-pay-method]");const free=[...sel.options].find(o=>o.value!=="cuenta"&&!used.includes(o.value));if(free)sel.value=free.value;payRows.appendChild(row);wirePayRow(row);syncSalePay(clean(orderTotal.textContent));a.focus()})}
+    function syncPay(prefix,total){if(prefix==="sale")return syncSalePay(total);const m=$(prefix+"PayMethod"),p=$(prefix+"Paid"),note=$(prefix+"PayNote");if(!m||!p)return;
       if(m.value==="cuenta"){p.value="0";p.disabled=true}else{p.disabled=false;if(!p.dataset.manual)p.value=total?String(Math.round(total)):""}
       const paid=m.value==="cuenta"?0:clean(p.value),rest=Math.round(total-paid);note.className="field wide pay-note";
       if(!total){note.textContent=""}else if(rest>0){note.textContent=(prefix==="sale"?"Quedan ":"Queda debiendo ")+fmt(rest)+(prefix==="sale"?" en la cuenta corriente del cliente":" al proveedor");note.classList.add("due")}else{note.textContent=rest<0?"Vuelto: "+fmt(-rest):"✓ Pagado completo";note.classList.add("ok")}}
@@ -848,6 +889,20 @@
       table.querySelectorAll("th[data-sort]").forEach((th,idx)=>th.addEventListener("click",()=>{const dir=th.dataset.dir==="desc"?"asc":"desc";table.querySelectorAll("th").forEach(x=>delete x.dataset.dir);th.dataset.dir=dir;
         const num=th.dataset.sort==="num";const sorted=rows().sort((a,b)=>{const va=a.cells[idx].dataset.v,vb=b.cells[idx].dataset.v;const c=num?parseFloat(va)-parseFloat(vb):va.localeCompare(vb,"es");return dir==="asc"?c:-c});
         sorted.forEach(r=>body.appendChild(r))}));
+    })();
+    // ---- Contactar a un cliente: cobrar saldo, ofertas o hablar ----
+    (function(){
+      const modal=$("contactModal");if(!modal)return;let c=null,mode="talk";const bizName="{{ business.name|escapejs }}";
+      const segs=[...modal.querySelectorAll("[data-mode]")];
+      function text(){const first=c.name.split(" ")[0];if(mode==="collect")return c.collect;if(mode==="offer")return c.offer;return "¡Hola "+first+"! Te escribimos de "+bizName+". "}
+      function render(){segs.forEach(b=>b.classList.toggle("on",b.dataset.mode===mode));$("contactText").value=text();link();$("contactText").focus()}
+      function link(){$("contactSend").href=(c.phone?"https://wa.me/"+c.phone:"https://wa.me/")+"?text="+encodeURIComponent($("contactText").value);$("contactHint").textContent=c.phone?"Se abre el chat de "+c.name+".":c.name+" no tiene celular cargado: vas a elegir el chat en WhatsApp."}
+      segs.forEach(b=>b.addEventListener("click",()=>{if(!b.disabled){mode=b.dataset.mode;render()}}));
+      $("contactText").addEventListener("input",link);
+      document.querySelectorAll("[data-contact]").forEach(btn=>btn.addEventListener("click",()=>{const d=btn.dataset;c={name:d.name,phone:d.phone,balance:parseFloat(d.balance)||0,collect:d.collect,offer:d.offer};
+        $("contactTitle").textContent="Contactar a "+c.name;segs.find(b=>b.dataset.mode==="collect").disabled=!c.collect;segs.find(b=>b.dataset.mode==="offer").disabled=!c.offer;
+        $("contactBalance").textContent=c.balance>0?"Saldo pendiente: $ "+Math.round(c.balance).toLocaleString("es-AR"):"Sin saldo pendiente";
+        mode=c.collect?"collect":"talk";modal.hidden=false;render()}));
     })();
     // ---- Promocionar un producto por WhatsApp ----
     (function(){

@@ -28,6 +28,7 @@ from .models import (
     PymeCostItem,
     PymeProduct,
     PymeClient,
+    PymeAnnouncement,
     PymeOrder,
     PymeSupplierPayment,
     PymePayment,
@@ -288,6 +289,13 @@ class PymeClientAdmin(admin.ModelAdmin):
     list_filter = ("business", "active", "price_list")
     search_fields = ("name", "phone")
     readonly_fields = ("created_at",)
+
+
+@admin.register(PymeAnnouncement)
+class PymeAnnouncementAdmin(admin.ModelAdmin):
+    list_display = ("title", "business", "active", "created_at")
+    list_filter = ("business", "active")
+    filter_horizontal = ("seen_by",)
 
 
 @admin.register(PymeSupplierPayment)

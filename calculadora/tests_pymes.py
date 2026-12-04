@@ -18,7 +18,9 @@ from calculadora.models import (
     PymeCost,
     PymeCostCategory,
     PymePayment,
+    PymeAnnouncement,
     PymeOrder,
+    PymeOrderPayment,
     PymeProduct,
     PymeProductAdjustment,
     PymeProduction,
@@ -810,3 +812,58 @@ class PaymentsSuppliersWebTests(PymeFixtureMixin, TestCase):
         for text in ('id="pfKind"', 'data-sort="num"', "data-promo", 'id="promoModal"', "Editar precios y agregar productos"):
             self.assertContains(response, text)
         self.assertNotContains(response, 'name="kind" onchange')
+
+
+class MixedPaymentsAnnouncementsClientsTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.login()
+
+    def order(self, methods, amounts):
+        return self.client.post(self.url, {"action": "order", "client": "Maxi", "line_product": [self.arabes.id], "line_qty": ["2"],
+                                           "line_price": ["10000"], "payment_method": methods, "amount_paid": amounts})
+
+    def test_split_payment_full_partial_and_change(self):
+        self.order(["efectivo", "transferencia"], ["5000", "15000"])      # 20000 completo con dos medios
+        self.order(["efectivo", "transferencia"], ["5000", "3000"])       # 8000 de 20000 -> 12000 a cuenta
+        self.order(["efectivo"], ["25000"])                               # paga de mas: vuelto
+        o1, o2, o3 = PymeOrder.objects.order_by("number")
+        self.assertTrue(o1.paid)
+        self.assertEqual(o1.payment_method, "mixto")
+        self.assertEqual(sorted(o1.payment_parts.values_list("method", "amount")), [("efectivo", D("5000")), ("transferencia", D("15000"))])
+        self.assertFalse(o2.paid)
+        self.assertEqual(sorted(PymePayment.objects.values_list("method", "amount")), [("efectivo", D("5000")), ("transferencia", D("3000"))])
+        self.assertTrue(o3.paid)
+        rows, totals = svc.receivables(self.business, self.today)
+        self.assertEqual(totals["balance"], D("12000"))
+        client = PymeClient.objects.get(name="Maxi")
+        entries, _ = svc.client_statement(self.business, client)
+        labels = [e.get("method") for e in entries if e["kind"] == "sale"]
+        self.assertIn("Efectivo + Transferencia", labels)
+
+    def test_announcement_shows_once_per_user(self):
+        news = PymeAnnouncement.objects.create(business=self.business, title="Novedades", body="Ventas: varios medios de pago\nOtra linea")
+        PymeAnnouncement.objects.create(business=self.other, title="De otro negocio", body="x")
+        page = self.client.get(self.url)
+        self.assertContains(page, "Novedades")
+        self.assertContains(page, "<b>Ventas:</b>")
+        self.assertNotContains(page, "De otro negocio")
+        self.client.post(self.url, {"action": "announcement_seen", "announcement_id": news.id})
+        self.assertNotContains(self.client.get(self.url), 'id="newsModal"')
+        self.client.force_login(self.outsider)
+        self.business.readonly_members.add(self.outsider)  # tambien lo ve y lo puede cerrar un usuario de solo lectura
+        self.assertContains(self.client.get(self.url), 'id="newsModal"')
+        self.client.post(self.url, {"action": "announcement_seen", "announcement_id": news.id})
+        self.assertTrue(news.seen_by.filter(pk=self.outsider.pk).exists())
+
+    def test_clients_table_contact_button_and_mixed_units_columns(self):
+        PymeClient.objects.create(business=self.business, name="Maxi", phone="5493516123456")
+        self.sale(client_name="Maxi", quantity="1", price="8000", paid=False)
+        page = self.client.get(self.url + "?tab=clientes")
+        self.assertContains(page, "data-contact")
+        self.assertContains(page, 'data-balance="8000"')
+        self.assertContains(page, "Precio especial")  # negocio con una sola unidad (docenas): se mantiene
+        PymeProduct.objects.create(business=self.business, code="kgx", name="Pechuga", sale_unit="kg")
+        page = self.client.get(self.url + "?tab=clientes")
+        self.assertNotContains(page, "Precio especial")
+        self.assertNotContains(page, 'title="Ventas menos costo variable de lo que compró">Contribución')

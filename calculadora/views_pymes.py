@@ -30,7 +30,9 @@ from .models import (
     PymeCost,
     PymeCostCategory,
     PymeCostItem,
+    PymeAnnouncement,
     PymeOrder,
+    PymeOrderPayment,
     PymePayment,
     PymeProduct,
     PymeProductAdjustment,
@@ -97,7 +99,7 @@ READONLY_MESSAGE = "Tu usuario es de solo lectura: podés ver todo, pero no carg
 
 def _readonly_block(request, business, redirect_to):
     """Si es un POST de un usuario de solo lectura, lo rechaza (devuelve la redireccion); si no, None."""
-    if request.method != "POST" or request.POST.get("action") in ("login", "logout"):
+    if request.method != "POST" or request.POST.get("action") in ("login", "logout", "announcement_seen"):
         return None
     if business.user_can_edit(request.user):
         return None
@@ -249,20 +251,25 @@ def _act_order(ctx):
     notes = ctx.text("notes")
     total = sum((quantity * unit_price for _, quantity, unit_price in lines), ZERO)
     if "payment_method" in ctx.post:
-        method, received = svc.split_payment(ctx.post, total, "Monto recibido")
+        parts = svc.split_payments(ctx.post, total)
     else:  # compatibilidad: formularios viejos con el tilde "Cobrado"
-        method, received = ("efectivo", total) if ctx.checkbox("paid") else ("cuenta", ZERO)
+        parts = [("efectivo", total)] if ctx.checkbox("paid") else []
+    received = sum((amount for _, amount in parts), ZERO)
     paid = received >= total
+    method = parts[0][0] if len(parts) == 1 else ("mixto" if parts else "cuenta")
     order = PymeOrder.objects.create(
         business=ctx.business, number=_next_order_number(ctx.business), date=day,
         client=client, paid=paid, notes=notes, created_by=ctx.user,
         payment_method="" if method == "cuenta" else method, amount_received=min(received, total),
     )
-    if not paid and received > 0:
-        PymePayment.objects.create(
-            business=ctx.business, client=client, date=day, amount=received, method=method,
-            notes=f"Entrega pedido N° {order.number}", created_by=ctx.user,
-        )
+    for part_method, amount in parts:
+        if paid:
+            PymeOrderPayment.objects.create(order=order, method=part_method, amount=amount)
+        else:
+            PymePayment.objects.create(
+                business=ctx.business, client=client, date=day, amount=amount, method=part_method,
+                notes=f"Entrega pedido N° {order.number}", created_by=ctx.user,
+            )
     for product, quantity, unit_price in lines:
         sale = PymeSale.objects.create(
             business=ctx.business, created_by=ctx.user, order=order, date=day, client=client,
@@ -271,7 +278,9 @@ def _act_order(ctx):
         svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, sale, f"Pedido {order.number}: {_sale_summary(sale)}")
     count = len(lines)
     if paid:
-        status = f"cobrado en {svc.PAY_LABELS.get(method, method).lower()}"
+        status = f"cobrado en {svc.payment_summary(parts).lower()}"
+        if received > total:
+            status += f" (vuelto {svc.money_text(received - total)})"
     elif received > 0:
         status = f"recibido {svc.money_text(received)}, quedan {svc.money_text(total - received)} en cuenta corriente"
     else:
@@ -475,6 +484,21 @@ def _act_site_settings(ctx):
     business.whatsapp_phone = svc.normalize_phone(ctx.post.get("whatsapp_phone"))
     business.save(update_fields=["web_enabled", "web_show_prices", "web_description", "web_delivery_text", "instagram", "whatsapp_phone"])
     return ("Página web publicada." if business.web_enabled else "Configuración de la web guardada (todavía no publicada)."), {"tab": "web"}
+
+
+def _act_announcement_seen(ctx):
+    announcement = get_object_or_404(PymeAnnouncement, pk=ctx.post.get("announcement_id"))
+    announcement.seen_by.add(ctx.user)
+    return "", {}
+
+
+def _pending_announcement(business, user):
+    from django.db.models import Q as _Q
+
+    return (
+        PymeAnnouncement.objects.filter(_Q(business=business) | _Q(business__isnull=True), active=True)
+        .exclude(seen_by=user).order_by("created_at").first()
+    )
 
 
 def _act_wa_settings(ctx):
@@ -744,6 +768,7 @@ ACTIONS = {
     "supplier_payment": _act_supplier_payment,
     "supplier_payment_delete": _act_supplier_payment_delete,
     "site_settings": _act_site_settings,
+    "announcement_seen": _act_announcement_seen,
     "purge": _act_purge,
     "purchase": _act_purchase,
     "production": _act_production,
@@ -816,7 +841,8 @@ def pyme_erp(request, slug):
         except svc.FieldError as error:
             messages.error(request, str(error))
             return _redirect_back(urls, request, {})
-        messages.success(request, message)
+        if message:
+            messages.success(request, message)
         return _redirect_back(urls, request, params)
 
     if not business.onboarding_done:
@@ -854,9 +880,13 @@ def _erp_context(request, business, urls, today):
         if row["balance"] > 0:
             row["wa_link"] = svc.whatsapp_link(row["phone"], svc.collection_message(business, row["name"], row["balance"]))
     client_rows = svc.client_rows(business, sales_rows, money, totals["variable_cost_per_unit"])
+    balances = {row["client_id"]: row["balance"] for row in receivable_rows}
     for row in client_rows:
+        row["balance"] = balances.get(row["id"], ZERO)
+        row["collect_text"] = svc.collection_message(business, row["name"], row["balance"]) if row["balance"] > 0 else ""
         row["phone_display"] = svc.format_phone(row["phone"])
         offer = svc.offer_message(business, row["name"])
+        row["offer_text"] = offer
         row["wa_offer_link"] = svc.whatsapp_link(row["phone"], offer) if offer else ""
     product_rows = svc.product_margins(business, period, today)
     supplier_list, supplier_totals = svc.supplier_rows(business, period, today)
@@ -900,6 +930,7 @@ def _erp_context(request, business, urls, today):
         "charts": charts,
         "clients": client_rows,
         "last_order": last_order,
+        "announcement": _pending_announcement(business, request.user),
         "product_rows": product_rows,
         "product_chart_json": [
             {"label": row["product"].name, "value": float(row["gross_profit"]), "unit": row["unit"]}

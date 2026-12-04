@@ -1559,6 +1559,57 @@ class PymeOrder(SoftDeleteModel):
         return f"Pedido {self.number} - {self.client}"
 
 
+class PymeOrderPayment(models.Model):
+    """Como se pago un pedido cobrado en el momento (puede ser con varios medios: efectivo + transferencia)."""
+
+    order = models.ForeignKey("PymeOrder", on_delete=models.CASCADE, related_name="payment_parts")
+    method = models.CharField(max_length=20)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "PyME medio de pago de pedido"
+        verbose_name_plural = "PyME medios de pago de pedidos"
+
+    def __str__(self):
+        return f"Pedido {self.order_id}: {self.method} ${self.amount}"
+
+
+class PymeAnnouncement(models.Model):
+    """Novedad del sistema: se muestra una sola vez a cada usuario al entrar al ERP."""
+
+    business = models.ForeignKey(
+        PymeBusiness, null=True, blank=True, on_delete=models.CASCADE, related_name="announcements",
+        help_text="Vacio = para todos los negocios.",
+    )
+    title = models.CharField(max_length=120)
+    body = models.TextField(help_text="Una novedad por linea.")
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    seen_by = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "PyME novedad del sistema"
+        verbose_name_plural = "PyME novedades del sistema"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def lines(self):
+        return [line.strip() for line in self.body.splitlines() if line.strip()]
+
+    @property
+    def parts(self):
+        """(titulo, texto) por linea: 'Ventas: bla' -> ('Ventas', 'bla')."""
+        result = []
+        for line in self.lines:
+            head, sep, rest = line.partition(":")
+            result.append((head.strip(), rest.strip()) if sep and len(head) <= 30 else ("", line))
+        return result
+
+
 class PymeSale(SoftDeleteModel):
     business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="sales")
     order = models.ForeignKey(PymeOrder, null=True, blank=True, on_delete=models.SET_NULL, related_name="lines")

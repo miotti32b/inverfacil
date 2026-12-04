@@ -908,6 +908,36 @@ def split_payment(post, total, money_label):
     return method, received
 
 
+def split_payments(post, total, money_label="Monto recibido"):
+    """Varios medios de pago: listas payment_method[] y amount_paid[]. Devuelve [(metodo, monto)] sin 'a cuenta'.
+
+    Si hay un solo medio (no 'a cuenta') y el monto esta vacio, se toma el total.
+    """
+    methods = post.getlist("payment_method")
+    amounts = post.getlist("amount_paid")
+    rows = [(m, amounts[i] if i < len(amounts) else "") for i, m in enumerate(methods)]
+    real = [(m, a) for m, a in rows if m != "cuenta"]
+    for method, _ in rows:
+        if method not in dict(PAY_METHODS) and method != "cuenta":
+            raise FieldError("Forma de pago: elegi efectivo, transferencia, otro o a cuenta.")
+    parts = []
+    for method, raw in real:
+        raw = str(raw or "").strip()
+        if not raw:
+            if len(real) == 1:
+                parts.append((method, total))
+            continue
+        amount = parse_money(raw, label=f"{money_label} ({PAY_LABELS[method].lower()})", required=False)
+        if amount > 0:
+            parts.append((method, amount))
+    return parts
+
+
+def payment_summary(parts):
+    """'Efectivo' / 'Efectivo + Transferencia'."""
+    return " + ".join(PAY_LABELS.get(method, method) for method, _ in parts)
+
+
 def client_statement(business, client):
     """Movimientos de la cuenta del cliente en orden: ventas (contado o a cuenta) y cobros, con saldo acumulado."""
     from .models import PymePayment, PymeSale
@@ -920,7 +950,7 @@ def client_statement(business, client):
         if entry is None:
             entry = groups[key] = {
                 "kind": "sale", "date": sale.date, "order": sale.order, "items": [], "total": ZERO,
-                "due": ZERO, "paid": sale.paid, "method": PAY_LABELS.get(sale.order.payment_method, "") if sale.order_id else "",
+                "due": ZERO, "paid": sale.paid, "method": order_method_label(sale.order) if sale.order_id else "",
             }
             entries.append(entry)
         entry["items"].append(f"{sale.product_name or 'Venta'} x{qty_text(sale.quantity)}")
@@ -942,6 +972,13 @@ def client_statement(business, client):
         "count": sum(1 for e in entries if e["kind"] == "sale"),
     }
     return list(reversed(entries)), totals
+
+
+def order_method_label(order):
+    parts = [(p.method, p.amount) for p in order.payment_parts.all()]
+    if parts:
+        return payment_summary(parts)
+    return PAY_LABELS.get(order.payment_method, "")
 
 
 def qty_text(value):
