@@ -29,6 +29,7 @@ from .models import (
     PymeProduct,
     PymeClient,
     PymeOrder,
+    PymeSupplierPayment,
     PymePayment,
     PymeSupply,
     PymeStockMovement,
@@ -236,6 +237,7 @@ class PymeBusinessAdmin(admin.ModelAdmin):
         ("Marca", {"fields": ("logo", "color_primary", "color_primary_dark", "color_accent", "color_accent_soft")}),
         ("Aviso al entrar", {"fields": ("notice_text", "notice_link")}),
         ("WhatsApp", {"fields": ("wa_payment_info", "wa_offer_message")}),
+        ("Pagina web", {"fields": ("web_enabled", "whatsapp_phone", "instagram", "web_description", "web_delivery_text", "web_show_prices")}),
         (None, {"fields": ("created_at",)}),
     )
 
@@ -286,6 +288,16 @@ class PymeClientAdmin(admin.ModelAdmin):
     list_filter = ("business", "active", "price_list")
     search_fields = ("name", "phone")
     readonly_fields = ("created_at",)
+
+
+@admin.register(PymeSupplierPayment)
+class PymeSupplierPaymentAdmin(admin.ModelAdmin):
+    list_display = ("date", "business", "supplier", "amount", "method", "deleted_at")
+    list_filter = ("business", "method")
+    search_fields = ("supplier",)
+
+    def get_queryset(self, request):
+        return PymeSupplierPayment.all_objects.select_related("business")
 
 
 @admin.register(PymeOrder)

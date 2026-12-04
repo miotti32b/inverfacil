@@ -885,3 +885,123 @@ def recipe_breakdown(product, supply_costs, product_costs):
         "unit_cost": total / product.recipe_yield,
         "missing": missing,
     }
+
+
+# ============================================================
+# Formas de pago, estado de cuenta de clientes y proveedores
+# ============================================================
+
+PAY_METHODS = [("efectivo", "Efectivo"), ("transferencia", "Transferencia"), ("otro", "Otro")]
+PAY_LABELS = dict(PAY_METHODS + [("mercadopago", "Mercado Pago"), ("cheque", "Cheque"), ("cuenta", "A cuenta")])
+NO_SUPPLIER = "(Sin proveedor)"
+
+
+def split_payment(post, total, money_label):
+    """Lee forma de pago + monto. Devuelve (method, received). method 'cuenta' = no pago nada."""
+    method = post.get("payment_method")
+    if method not in dict(PAY_METHODS) and method != "cuenta":
+        raise FieldError("Forma de pago: elegi efectivo, transferencia, otro o a cuenta.")
+    if method == "cuenta":
+        return method, ZERO
+    raw = str(post.get("amount_paid") or "").strip()
+    received = parse_money(raw, label=money_label, required=False) if raw else total
+    return method, received
+
+
+def client_statement(business, client):
+    """Movimientos de la cuenta del cliente en orden: ventas (contado o a cuenta) y cobros, con saldo acumulado."""
+    from .models import PymePayment, PymeSale
+
+    entries = []
+    groups = {}
+    for sale in PymeSale.objects.filter(business=business, client=client).select_related("product", "order").order_by("date", "id"):
+        key = ("order", sale.order_id) if sale.order_id else ("sale", sale.id)
+        entry = groups.get(key)
+        if entry is None:
+            entry = groups[key] = {
+                "kind": "sale", "date": sale.date, "order": sale.order, "items": [], "total": ZERO,
+                "due": ZERO, "paid": sale.paid, "method": PAY_LABELS.get(sale.order.payment_method, "") if sale.order_id else "",
+            }
+            entries.append(entry)
+        entry["items"].append(f"{sale.product_name or 'Venta'} x{qty_text(sale.quantity)}")
+        entry["total"] += sale.total
+        if not sale.paid:
+            entry["due"] += sale.total
+            entry["paid"] = False
+    for payment in PymePayment.objects.filter(business=business, client=client).order_by("date", "id"):
+        entries.append({"kind": "payment", "date": payment.date, "total": payment.amount, "method": payment.get_method_display(), "notes": payment.notes, "obj": payment})
+    entries.sort(key=lambda e: (e["date"], 0 if e["kind"] == "sale" else 1))
+    balance = ZERO
+    for entry in entries:
+        balance += entry["due"] if entry["kind"] == "sale" else -entry["total"]
+        entry["balance"] = balance
+    totals = {
+        "bought": sum((e["total"] for e in entries if e["kind"] == "sale"), ZERO),
+        "paid_in": sum((e["total"] for e in entries if e["kind"] == "payment"), ZERO),
+        "balance": balance,
+        "count": sum(1 for e in entries if e["kind"] == "sale"),
+    }
+    return list(reversed(entries)), totals
+
+
+def qty_text(value):
+    number = Decimal(value or 0).quantize(Decimal("0.01"))
+    text = f"{number:f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
+
+
+def supplier_key(name):
+    return normalize_name(name).lower() or NO_SUPPLIER.lower()
+
+
+def supplier_rows(business, period, today):
+    """Una fila por proveedor: compras (periodo y total), deuda, pagos y KPIs de utilidad."""
+    from .models import PymeCost, PymeSupplierPayment
+
+    rows = {}
+
+    def row(name):
+        key = supplier_key(name)
+        if key not in rows:
+            rows[key] = {
+                "name": normalize_name(name) or NO_SUPPLIER, "key": key, "total": ZERO, "period": ZERO, "count": 0,
+                "period_count": 0, "unpaid": ZERO, "paid_after": ZERO, "last": None, "resale_amount": ZERO, "resale_reference": ZERO,
+            }
+        return rows[key]
+
+    period_ids = set(period.apply(PymeCost.objects.filter(business=business)).values_list("id", flat=True))
+    avg_costs = product_avg_costs(business, today)
+    for cost in PymeCost.objects.filter(business=business).only("id", "supplier", "amount", "date", "paid", "product_id", "product_quantity"):
+        r = row(cost.supplier)
+        r["total"] += cost.amount
+        r["count"] += 1
+        if cost.id in period_ids:
+            r["period"] += cost.amount
+            r["period_count"] += 1
+        if not cost.paid:
+            r["unpaid"] += cost.amount
+        r["last"] = max(r["last"], cost.date) if r["last"] else cost.date
+        if cost.product_id and cost.product_quantity and avg_costs.get(cost.product_id):
+            r["resale_amount"] += cost.amount
+            r["resale_reference"] += cost.product_quantity * avg_costs[cost.product_id]
+    for payment in PymeSupplierPayment.objects.filter(business=business):
+        row(payment.supplier)["paid_after"] += payment.amount
+
+    period_total = sum((r["period"] for r in rows.values()), ZERO)
+    result = []
+    for r in rows.values():
+        r["debt"] = r["unpaid"] - r["paid_after"]
+        r["share"] = (r["period"] / period_total * HUNDRED) if period_total else ZERO
+        r["avg"] = r["total"] / r["count"] if r["count"] else ZERO
+        r["days_since"] = (today - r["last"]).days if r["last"] else None
+        # Precio pagado vs costo promedio de esos productos: negativo = mas barato que el promedio.
+        r["price_vs_avg"] = ((r["resale_amount"] / r["resale_reference"] - 1) * HUNDRED) if r["resale_reference"] else None
+        result.append(r)
+    result.sort(key=lambda r: (-r["debt"], -r["period"], r["name"].lower()))
+    totals = {
+        "debt": sum((r["debt"] for r in result if r["debt"] > 0), ZERO),
+        "period": period_total,
+        "suppliers": sum(1 for r in result if r["key"] != NO_SUPPLIER.lower()),
+        "with_debt": sum(1 for r in result if r["debt"] > 0),
+    }
+    return result, totals

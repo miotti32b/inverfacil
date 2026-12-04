@@ -1335,6 +1335,12 @@ class PymeBusiness(models.Model):
         blank=True, default="",
         help_text="Texto de ofertas que se manda por WhatsApp a cada cliente.",
     )
+    whatsapp_phone = models.CharField(max_length=20, blank=True, default="", help_text="WhatsApp del negocio (549...), para los pedidos desde la web.")
+    instagram = models.CharField(max_length=60, blank=True, default="", help_text="Usuario de Instagram, sin @.")
+    web_enabled = models.BooleanField(default=False, help_text="Publica la pagina web del negocio en /tienda/<slug>/.")
+    web_description = models.TextField(blank=True, default="", help_text="Texto de presentacion de la pagina web.")
+    web_show_prices = models.BooleanField(default=True, help_text="Muestra los precios minoristas en la pagina web.")
+    web_delivery_text = models.CharField(max_length=200, blank=True, default="", help_text="Ej: Envios a domicilio en Cordoba capital.")
     members = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name="pyme_businesses",
         help_text="Usuarios que pueden entrar a este ERP.",
@@ -1535,6 +1541,8 @@ class PymeOrder(SoftDeleteModel):
     date = models.DateField(default=timezone.localdate)
     client = models.ForeignKey(PymeClient, on_delete=models.PROTECT, related_name="orders")
     paid = models.BooleanField(default=True)
+    payment_method = models.CharField(max_length=20, blank=True, default="", help_text="Como pago al momento de la venta (vacio = a cuenta).")
+    amount_received = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     notes = models.CharField(max_length=240, blank=True, default="")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1603,6 +1611,7 @@ class PymeCost(SoftDeleteModel):
         help_text="Si es compra de un producto de reventa: cual (suma stock y define su costo).",
     )
     product_quantity = models.DecimalField(max_digits=12, decimal_places=3, default=0)
+    payment_method = models.CharField(max_length=20, blank=True, default="", help_text="Como se pago la compra (vacio = no informado / a cuenta).")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1714,7 +1723,11 @@ class PymeStockMovement(SoftDeleteModel):
 class PymeProductAdjustment(SoftDeleteModel):
     """Ajuste de stock de un producto de reventa: merma (se rompio, vencio) o diferencia de conteo."""
 
-    REASON_CHOICES = [("merma", "Merma"), ("conteo", "Ajuste por conteo"), ("otro", "Otro"), ("produccion", "Usado en produccion")]
+    REASON_CHOICES = [
+        ("merma", "Merma"), ("devolucion", "Devolucion de cliente"), ("compra", "Compra sin costo"),
+        ("conteo", "Ajuste por conteo"), ("otro", "Otro"), ("produccion", "Usado en produccion"),
+    ]
+    ADDING_REASONS = {"devolucion", "compra"}
 
     business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="product_adjustments")
     product = models.ForeignKey(PymeProduct, on_delete=models.CASCADE, related_name="adjustments")
@@ -1733,6 +1746,27 @@ class PymeProductAdjustment(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.date} {self.product.name} {self.quantity}"
+
+
+class PymeSupplierPayment(SoftDeleteModel):
+    """Pago a un proveedor (cancela deuda de compras no pagadas). El proveedor es el texto cargado en la compra."""
+
+    business = models.ForeignKey(PymeBusiness, on_delete=models.CASCADE, related_name="supplier_payments")
+    supplier = models.CharField(max_length=120)
+    date = models.DateField(default=timezone.localdate)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    method = models.CharField(max_length=20, default="efectivo")
+    notes = models.CharField(max_length=240, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "PyME pago a proveedor"
+        verbose_name_plural = "PyME pagos a proveedores"
+
+    def __str__(self):
+        return f"{self.date} {self.supplier} ${self.amount}"
 
 
 class PymeRecipeLine(models.Model):

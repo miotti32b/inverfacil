@@ -24,6 +24,7 @@ from calculadora.models import (
     PymeProduction,
     PymeRecipeLine,
     PymeSale,
+    PymeSupplierPayment,
     PymeStockMovement,
     PymeSupply,
 )
@@ -726,3 +727,86 @@ class ReadOnlyUserTests(PymeFixtureMixin, TestCase):
         self.assertTrue(self.business.user_can_edit(self.user))
         self.assertFalse(self.business.user_can_edit(self.viewer))
         self.assertFalse(self.other.user_can_access(self.viewer))
+
+
+class PaymentsSuppliersWebTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.login()
+
+    def order(self, method, paid=None, qty="2", price="10000"):
+        data = {"action": "order", "client": "Maxi", "line_product": [self.arabes.id], "line_qty": [qty], "line_price": [price], "payment_method": method}
+        if paid is not None:
+            data["amount_paid"] = paid
+        return self.client.post(self.url, data)
+
+    def test_sale_payment_full_partial_and_on_account(self):
+        self.order("transferencia")                 # paga todo (monto vacio = total)
+        self.order("efectivo", paid="5.000")        # paga 5000 de 20000
+        self.order("cuenta")                        # no paga
+        orders = list(PymeOrder.objects.order_by("number"))
+        self.assertEqual([(o.paid, o.payment_method, o.amount_received) for o in orders],
+                         [(True, "transferencia", D("20000")), (False, "efectivo", D("5000")), (False, "", D("0"))])
+        self.assertEqual(PymePayment.objects.get().amount, D("5000"))
+        rows, totals = svc.receivables(self.business, self.today)
+        self.assertEqual(totals["balance"], D("35000"))  # 15000 + 20000
+        client = PymeClient.objects.get(name="Maxi")
+        entries, st = svc.client_statement(self.business, client)
+        self.assertEqual((st["bought"], st["paid_in"], st["balance"]), (D("60000"), D("5000"), D("35000")))
+        page = self.client.get(reverse("pyme_client", kwargs={"slug": self.business.slug, "client_id": client.id}))
+        self.assertContains(page, "Pedido N° 1")
+        self.assertContains(page, "Contado")
+        self.assertContains(page, "A cuenta")
+
+    def test_purchase_partial_creates_supplier_debt_and_payment_clears_it(self):
+        pollo = PymeProduct.objects.create(business=self.business, code="po", name="Pollo", sale_unit="kg", kind=PymeProduct.RESALE)
+        base = {"action": "purchase", "purchase_item": f"p:{pollo.id}", "quantity": "10", "amount": "50000", "supplier": "Granja Sur"}
+        self.client.post(self.url, {**base, "payment_method": "efectivo", "amount_paid": "20000"})
+        self.client.post(self.url, {**base, "supplier": "", "payment_method": "cuenta"})  # sin proveedor: rechazada
+        self.assertEqual(PymeCost.objects.count(), 1)
+        period = svc.resolve_period(QueryDict(""), today=self.today, reference_day=self.today)
+        rows, totals = svc.supplier_rows(self.business, period, self.today)
+        granja = next(r for r in rows if r["name"] == "Granja Sur")
+        self.assertEqual((granja["debt"], granja["total"]), (D("30000"), D("50000")))
+        self.client.post(self.url, {"action": "supplier_payment", "supplier": "granja sur", "amount": "30000", "method": "transferencia"})
+        rows, totals = svc.supplier_rows(self.business, period, self.today)
+        self.assertEqual(next(r for r in rows if r["key"] == "granja sur")["debt"], D("0"))
+        self.assertContains(self.client.get(self.url + "?tab=proveedores"), "Registrar pago a proveedor")
+
+    def test_purge_from_trash_and_adding_adjustments(self):
+        sale = self.sale()
+        sale.soft_delete(self.user)
+        self.client.post(self.url, {"action": "purge", "kind": "sale", "object_id": sale.id})
+        self.assertFalse(PymeSale.all_objects.filter(pk=sale.id).exists())
+        alive = self.sale()
+        self.client.post(self.url, {"action": "purge", "kind": "sale", "object_id": alive.id})  # no esta en la papelera
+        self.assertTrue(PymeSale.objects.filter(pk=alive.id).exists())
+        pollo = PymeProduct.objects.create(business=self.business, code="po2", name="Pollo2", kind=PymeProduct.RESALE)
+        self.client.post(self.url, {"action": "product_adjust", "product_id": pollo.id, "reason": "devolucion", "quantity": "2"})
+        self.client.post(self.url, {"action": "product_adjust", "product_id": pollo.id, "reason": "merma", "quantity": "0,5"})
+        self.assertEqual(svc.product_stock(pollo), D("1.5"))
+
+    def test_site_is_private_until_published(self):
+        site = reverse("pyme_site", kwargs={"slug": self.business.slug})
+        self.assertContains(self.client.get(site), "Vista previa")  # miembro: ve la vista previa
+        self.client.logout()
+        self.assertEqual(self.client.get(site).status_code, 404)
+        self.login()
+        self.client.post(self.url, {"action": "site_settings", "web_enabled": "on", "web_show_prices": "on", "whatsapp_phone": "351 6123456",
+                                    "instagram": "@caseritas", "web_description": "Comidas caseras", "web_delivery_text": "Envios"})
+        self.business.refresh_from_db()
+        self.assertEqual((self.business.whatsapp_phone, self.business.instagram), ("5493516123456", "caseritas"))
+        self.arabes.suggested_price = D("12000")
+        self.arabes.save()
+        self.client.logout()
+        public = self.client.get(site)
+        self.assertContains(public, "Comidas caseras")
+        self.assertContains(public, "$ 12.000")
+        self.assertContains(public, "wa.me/5493516123456")
+        self.assertNotContains(public, "Vista previa")
+
+    def test_products_tab_has_filters_sort_and_promo(self):
+        response = self.client.get(self.url + "?tab=productos")
+        for text in ('id="pfKind"', 'data-sort="num"', "data-promo", 'id="promoModal"', "Editar precios y agregar productos"):
+            self.assertContains(response, text)
+        self.assertNotContains(response, 'name="kind" onchange')

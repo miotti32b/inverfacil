@@ -14,7 +14,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -38,6 +38,7 @@ from .models import (
     PymeRecipeLine,
     PymeSale,
     PymeStockMovement,
+    PymeSupplierPayment,
     PymeSupply,
 )
 
@@ -245,12 +246,23 @@ def _act_order(ctx):
     client = _client_for(ctx, ctx.post.get("client"))
     lines = _order_lines(ctx, client)
     day = svc.parse_day(ctx.post.get("date"), today=ctx.today)
-    paid = ctx.checkbox("paid")
     notes = ctx.text("notes")
+    total = sum((quantity * unit_price for _, quantity, unit_price in lines), ZERO)
+    if "payment_method" in ctx.post:
+        method, received = svc.split_payment(ctx.post, total, "Monto recibido")
+    else:  # compatibilidad: formularios viejos con el tilde "Cobrado"
+        method, received = ("efectivo", total) if ctx.checkbox("paid") else ("cuenta", ZERO)
+    paid = received >= total
     order = PymeOrder.objects.create(
         business=ctx.business, number=_next_order_number(ctx.business), date=day,
         client=client, paid=paid, notes=notes, created_by=ctx.user,
+        payment_method="" if method == "cuenta" else method, amount_received=min(received, total),
     )
+    if not paid and received > 0:
+        PymePayment.objects.create(
+            business=ctx.business, client=client, date=day, amount=received, method=method,
+            notes=f"Entrega pedido N° {order.number}", created_by=ctx.user,
+        )
     for product, quantity, unit_price in lines:
         sale = PymeSale.objects.create(
             business=ctx.business, created_by=ctx.user, order=order, date=day, client=client,
@@ -258,7 +270,13 @@ def _act_order(ctx):
         )
         svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, sale, f"Pedido {order.number}: {_sale_summary(sale)}")
     count = len(lines)
-    return f"Pedido N° {order.number} guardado ({count} producto{'s' if count != 1 else ''}).", {"fecha": day, "pedido": order.id}
+    if paid:
+        status = f"cobrado en {svc.PAY_LABELS.get(method, method).lower()}"
+    elif received > 0:
+        status = f"recibido {svc.money_text(received)}, quedan {svc.money_text(total - received)} en cuenta corriente"
+    else:
+        status = f"{svc.money_text(total)} a cuenta corriente"
+    return f"Pedido N° {order.number} guardado ({count} producto{'s' if count != 1 else ''}): {status}.", {"fecha": day, "pedido": order.id}
 
 
 def _act_order_delete(ctx):
@@ -296,7 +314,9 @@ def _act_product_adjust(ctx):
         if quantity == 0:
             return f"{product.name}: el conteo coincide con el sistema.", {"tab": "productos"}
     else:
-        quantity = -svc.parse_quantity(ctx.post.get("quantity"), label="Cantidad")
+        quantity = svc.parse_quantity(ctx.post.get("quantity"), label="Cantidad")
+        if reason not in PymeProductAdjustment.ADDING_REASONS:
+            quantity = -quantity
     adjustment = PymeProductAdjustment.objects.create(
         business=ctx.business, product=product, date=day, quantity=quantity, reason=reason,
         notes=ctx.text("notes"), created_by=ctx.user,
@@ -339,16 +359,31 @@ def _act_purchase(ctx):
     else:
         raise svc.FieldError("Compra: elegí qué compraste.")
     quantity = svc.parse_quantity(ctx.post.get("quantity"), label=f"Cantidad de {target.name} ({unit})")
+    amount = svc.parse_money(ctx.post.get("amount"), label="Importe total", allow_zero=False)
+    supplier_name = ctx.text("supplier", 120)
+    day = svc.parse_day(ctx.post.get("date"), today=ctx.today)
+    if "payment_method" in ctx.post:
+        method, paid_now = svc.split_payment(ctx.post, amount, "Monto pagado")
+    else:
+        method, paid_now = ("efectivo", amount) if ctx.checkbox("paid") else ("cuenta", ZERO)
+    fully_paid = paid_now >= amount
+    if not fully_paid and not supplier_name:
+        raise svc.FieldError("Proveedor: cargalo para registrar lo que quedó debiendo.")
     cost = PymeCost.objects.create(
-        business=ctx.business, created_by=ctx.user,
-        date=svc.parse_day(ctx.post.get("date"), today=ctx.today),
+        business=ctx.business, created_by=ctx.user, date=day,
         category=_purchase_category(ctx.business, supply),
         item=target.name.upper()[:120],
-        supplier=ctx.text("supplier", 120),
-        amount=svc.parse_money(ctx.post.get("amount"), label="Importe total", allow_zero=False),
-        paid=ctx.checkbox("paid"),
+        supplier=supplier_name,
+        amount=amount,
+        paid=fully_paid,
+        payment_method="" if method == "cuenta" else method,
         notes=ctx.text("notes"),
     )
+    if not fully_paid and paid_now > 0:
+        PymeSupplierPayment.objects.create(
+            business=ctx.business, supplier=supplier_name, date=day, amount=paid_now, method=method,
+            notes=f"Entrega compra {cost.item}", created_by=ctx.user,
+        )
     if supply is None:
         cost.product, cost.product_quantity = target, quantity
         cost.save(update_fields=["product", "product_quantity"])
@@ -359,7 +394,8 @@ def _act_purchase(ctx):
         )
     svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, cost, f"Compra {target.name} {quantity} ${cost.amount:.0f}")
     price = cost.amount / quantity
-    return f"Compra guardada: {quantity.normalize():f} {unit} de {target.name} a {svc.money_text(price)} c/u.", {"fecha": cost.date}
+    debt = "" if fully_paid else f" Quedó debiendo {svc.money_text(amount - paid_now)} a {supplier_name}."
+    return f"Compra guardada: {quantity.normalize():f} {unit} de {target.name} a {svc.money_text(price)} c/u.{debt}", {"fecha": cost.date}
 
 
 def _act_production(ctx):
@@ -405,6 +441,40 @@ def _act_production_delete(ctx):
     production.soft_delete(ctx.user)
     svc.audit(ctx.business, ctx.user, PymeAuditLog.DELETE, production, f"Produccion {production.product.name} {production.quantity}")
     return "Producción borrada: los ingredientes volvieron al stock.", {}
+
+
+def _act_supplier_payment(ctx):
+    supplier = ctx.text("supplier", 120)
+    if not supplier:
+        raise svc.FieldError("Proveedor: es obligatorio.")
+    method = ctx.post.get("method") if ctx.post.get("method") in dict(svc.PAY_METHODS) else "efectivo"
+    payment = PymeSupplierPayment.objects.create(
+        business=ctx.business, supplier=supplier, method=method, created_by=ctx.user,
+        date=svc.parse_day(ctx.post.get("date"), today=ctx.today),
+        amount=svc.parse_money(ctx.post.get("amount"), label="Importe pagado", allow_zero=False),
+        notes=ctx.text("notes"),
+    )
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, payment, f"Pago a {supplier} ${payment.amount:.0f}")
+    return f"Pago a {supplier} registrado.", {"tab": "proveedores"}
+
+
+def _act_supplier_payment_delete(ctx):
+    payment = get_object_or_404(PymeSupplierPayment, pk=ctx.post.get("payment_id"), business=ctx.business)
+    payment.soft_delete(ctx.user)
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.DELETE, payment, f"Pago a {payment.supplier} ${payment.amount:.0f}")
+    return "Pago a proveedor borrado.", {"tab": "proveedores"}
+
+
+def _act_site_settings(ctx):
+    business = ctx.business
+    business.web_enabled = ctx.checkbox("web_enabled")
+    business.web_show_prices = ctx.checkbox("web_show_prices")
+    business.web_description = (ctx.post.get("web_description") or "").strip()[:1500]
+    business.web_delivery_text = ctx.text("web_delivery_text", 200)
+    business.instagram = ctx.text("instagram", 60).lstrip("@").replace(" ", "")
+    business.whatsapp_phone = svc.normalize_phone(ctx.post.get("whatsapp_phone"))
+    business.save(update_fields=["web_enabled", "web_show_prices", "web_description", "web_delivery_text", "instagram", "whatsapp_phone"])
+    return ("Página web publicada." if business.web_enabled else "Configuración de la web guardada (todavía no publicada)."), {"tab": "web"}
 
 
 def _act_wa_settings(ctx):
@@ -639,6 +709,20 @@ def _act_stock_delete(ctx):
 RESTORABLE = {"sale": PymeSale, "cost": PymeCost, "payment": PymePayment, "stock": PymeStockMovement}
 
 
+def _act_purge(ctx):
+    """Elimina para siempre un elemento que ya esta en la papelera."""
+    model = RESTORABLE.get(ctx.post.get("kind"))
+    if not model:
+        raise svc.FieldError("No se puede eliminar ese elemento.")
+    instance = get_object_or_404(model.all_objects, pk=ctx.post.get("object_id"), business=ctx.business, deleted_at__isnull=False)
+    summary = str(instance)
+    if model is PymeCost:
+        PymeStockMovement.all_objects.filter(cost=instance).delete()
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.DELETE, instance, f"Eliminado definitivo: {summary}")
+    instance.delete()
+    return "Eliminado definitivamente.", {}
+
+
 def _act_restore(ctx):
     model = RESTORABLE.get(ctx.post.get("kind"))
     if not model:
@@ -657,6 +741,10 @@ ACTIONS = {
     "order": _act_order,
     "order_delete": _act_order_delete,
     "wa_settings": _act_wa_settings,
+    "supplier_payment": _act_supplier_payment,
+    "supplier_payment_delete": _act_supplier_payment_delete,
+    "site_settings": _act_site_settings,
+    "purge": _act_purge,
     "purchase": _act_purchase,
     "production": _act_production,
     "production_delete": _act_production_delete,
@@ -771,6 +859,7 @@ def _erp_context(request, business, urls, today):
         offer = svc.offer_message(business, row["name"])
         row["wa_offer_link"] = svc.whatsapp_link(row["phone"], offer) if offer else ""
     product_rows = svc.product_margins(business, period, today)
+    supplier_list, supplier_totals = svc.supplier_rows(business, period, today)
     last_order = None
     if request.GET.get("pedido", "").isdigit():
         last_order = business.orders.filter(pk=int(request.GET["pedido"])).select_related("client").first()
@@ -788,7 +877,7 @@ def _erp_context(request, business, urls, today):
     trash.sort(key=lambda row: row["deleted_at"], reverse=True)
 
     years = {d.year for d in business.sales.dates("date", "year")} | {d.year for d in business.costs.dates("date", "year")} | {today.year}
-    products = list(business.products.filter(active=True).order_by("name"))
+    products = list(business.products.filter(active=True).order_by("-counts_as_unit", "name"))
     active_clients = list(business.clients.filter(active=True).order_by("name").values_list("name", flat=True))
 
     return {
@@ -825,6 +914,14 @@ def _erp_context(request, business, urls, today):
         "purchase_supplies": business.supplies.filter(active=True).order_by("name"),
         "own_products_with_recipe": [p for p in products if p.kind == PymeProduct.OWN and p.recipe_yield > 0 and p.counts_as_unit],
         "recent_productions": business.productions.select_related("product")[:8],
+        "pay_methods": svc.PAY_METHODS,
+        "suppliers": supplier_list,
+        "supplier_totals": supplier_totals,
+        "supplier_names": sorted({r["name"] for r in supplier_list if r["key"] != svc.NO_SUPPLIER.lower()}, key=str.lower),
+        "recent_supplier_payments": business.supplier_payments.all()[:10],
+        "client_phones_json": {c.name: c.phone for c in business.clients.filter(active=True).exclude(phone="")},
+        "site_url": request.build_absolute_uri(reverse("pyme_site", kwargs={"slug": business.slug})),
+        "adding_reasons": PymeProductAdjustment.ADDING_REASONS,
         "recent_orders": business.orders.select_related("client").annotate(total=Sum("lines__total", filter=Q(lines__deleted_at__isnull=True)))[:6],
         "receivables": receivable_rows,
         "receivable_totals": receivable_totals,
@@ -1121,4 +1218,50 @@ def pyme_recipe(request, slug, product_id):
         "can_edit": business.user_can_edit(request.user),
         "margin": (price - recipe["unit_cost"]) if recipe and not recipe["missing"] and price else None,
         "margin_pct": ((price - recipe["unit_cost"]) / price * 100) if recipe and not recipe["missing"] and price else None,
+    })
+
+
+# ============================================================
+# Estado de cuenta de un cliente
+# ============================================================
+
+
+def pyme_client(request, slug, client_id):
+    business = get_object_or_404(PymeBusiness, slug=slug)
+    urls = _urls(business)
+    if not business.user_can_access(request.user):
+        return redirect(urls["erp"])
+    client = get_object_or_404(PymeClient, pk=client_id, business=business)
+    entries, totals = svc.client_statement(business, client)
+    wa_link = ""
+    if totals["balance"] > 0:
+        wa_link = svc.whatsapp_link(client.phone, svc.collection_message(business, client.name, totals["balance"]))
+    return render(request, "calculadora/pymes_client.html", {
+        "business": business, "urls": urls, "client": client, "entries": entries, "totals": totals,
+        "wa_link": wa_link, "phone_display": svc.format_phone(client.phone),
+    })
+
+
+# ============================================================
+# Pagina web publica del negocio
+# ============================================================
+
+
+def pyme_site(request, slug):
+    business = get_object_or_404(PymeBusiness, slug=slug, active=True)
+    preview = business.user_can_access(request.user)
+    if not business.web_enabled and not preview:
+        raise Http404("Pagina no publicada")
+    products = business.products.filter(active=True, counts_as_unit=True).order_by("kind", "name")
+    groups = [
+        ("Elaboración propia", [p for p in products if p.kind == PymeProduct.OWN]),
+        ("Frescos y congelados", [p for p in products if p.kind == PymeProduct.RESALE]),
+    ]
+    order_text = f"¡Hola {business.name}! Quiero hacer un pedido."
+    return render(request, "calculadora/pymes_site.html", {
+        "business": business,
+        "groups": [(title, items) for title, items in groups if items],
+        "preview": preview and not business.web_enabled,
+        "wa_order": svc.whatsapp_link(business.whatsapp_phone, order_text) if business.whatsapp_phone else "",
+        "unit_short": business.unit_short,
     })
