@@ -1285,16 +1285,8 @@ def pyme_site(request, slug):
     preview = business.user_can_access(request.user)
     if not business.web_enabled and not preview:
         raise Http404("Pagina no publicada")
-    products = business.products.filter(active=True, counts_as_unit=True).order_by("kind", "name")
-    groups = [
-        ("Elaboración propia", [p for p in products if p.kind == PymeProduct.OWN]),
-        ("Frescos y congelados", [p for p in products if p.kind == PymeProduct.RESALE]),
-    ]
-    order_text = f"¡Hola {business.name}! Quiero hacer un pedido."
+    # Pagina comercial simple: presentacion del servicio. El boton de WhatsApp todavia no hace nada.
     return render(request, "calculadora/pymes_site.html", {
         "business": business,
-        "groups": [(title, items) for title, items in groups if items],
         "preview": preview and not business.web_enabled,
-        "wa_order": svc.whatsapp_link(business.whatsapp_phone, order_text) if business.whatsapp_phone else "",
-        "unit_short": business.unit_short,
     })

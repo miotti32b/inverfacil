@@ -520,7 +520,7 @@
       {# ================= MI WEB ================= #}
       <section class="app-section" id="web" hidden>
         <section class="metrics">
-          <div class="metrics-head"><div><h1>Mi página web</h1><p>Una página simple de {{ business.name }} con tus productos y un botón para pedir por WhatsApp. Usa tu logo y tus colores.</p></div>
+          <div class="metrics-head"><div><h1>Mi página web</h1><p>Una página comercial simple de {{ business.name }}: tu logo, tus colores, la presentación del servicio y un botón de WhatsApp (todavía sin funcionar).</p></div>
             <div class="web-actions"><a class="btn primary" href="{% url 'pyme_site' business.slug %}" target="_blank" rel="noopener">Ver mi página ↗</a></div></div>
           <div class="panel-body grid">
             <form method="post">
@@ -532,7 +532,6 @@
               </div>
               <label class="field"><span>Presentación</span><textarea name="web_description" rows="4" class="web-text" placeholder="Ej: Comidas caseras hechas con amor: milanesas, nuggets, hamburguesas y pollo fresco. Hacé tu pedido por WhatsApp.">{{ business.web_description }}</textarea></label>
               <label class="field"><span>Envíos / zona</span><input name="web_delivery_text" value="{{ business.web_delivery_text }}" placeholder="Ej: Envíos a domicilio en Córdoba capital"></label>
-              <label class="check" style="margin-bottom:12px"><input type="checkbox" name="web_show_prices" {% if business.web_show_prices %}checked{% endif %}> Mostrar precios minoristas</label>
               <button class="btn primary full" type="submit">Guardar</button>
             </form>
             <div>
@@ -541,7 +540,7 @@
                 <div class="web-link"><input id="siteUrl" value="{{ site_url }}" readonly><button class="btn small" type="button" id="copySite">Copiar</button></div>
                 <p class="muted" style="font-size:13px;margin:8px 0 0">{% if business.web_enabled %}✅ Publicada: cualquiera con el link la puede ver. Ponelo en la bio de Instagram.{% else %}⏸ Sin publicar: marcá "Publicar la página" y guardá.{% endif %}</p>
               </div>
-              <p class="muted" style="font-size:13px">Los productos y precios salen de <a href="{{ urls.brand }}?paso=productos"><u>Mi marca y productos</u></a>; el logo y los colores, del paso 1 de Mi marca.</p>
+              <p class="muted" style="font-size:13px">El logo y los colores salen del paso 1 de <a href="{{ urls.brand }}"><u>Mi marca</u></a>. La página no muestra productos ni precios.</p>
             </div>
           </div>
         </section>

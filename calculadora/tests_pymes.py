@@ -803,8 +803,9 @@ class PaymentsSuppliersWebTests(PymeFixtureMixin, TestCase):
         self.client.logout()
         public = self.client.get(site)
         self.assertContains(public, "Comidas caseras")
-        self.assertContains(public, "$ 12.000")
-        self.assertContains(public, "wa.me/5493516123456")
+        self.assertContains(public, "Escribinos por WhatsApp")
+        self.assertNotContains(public, "$ 12.000")       # pagina comercial: sin productos ni precios
+        self.assertNotContains(public, "wa.me/")          # el boton de WhatsApp todavia no funciona
         self.assertNotContains(public, "Vista previa")
 
     def test_products_tab_has_filters_sort_and_promo(self):
