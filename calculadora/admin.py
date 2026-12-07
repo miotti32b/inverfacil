@@ -236,7 +236,7 @@ class PymeBusinessAdmin(admin.ModelAdmin):
         (None, {"fields": ("name", "slug", "tagline", "active", "onboarding_done", "members", "readonly_members")}),
         ("Unidad de venta", {"fields": ("unit_singular", "unit_plural", "unit_short")}),
         ("Marca", {"fields": ("logo", "color_primary", "color_primary_dark", "color_accent", "color_accent_soft")}),
-        ("Aviso al entrar", {"fields": ("notice_text", "notice_link")}),
+        ("Aviso al entrar", {"fields": ("notice_text", "notice_link", "notice_deadline")}),
         ("WhatsApp", {"fields": ("wa_payment_info", "wa_offer_message")}),
         ("Pagina web", {"fields": ("web_enabled", "whatsapp_phone", "instagram", "web_description", "web_delivery_text", "web_show_prices")}),
         (None, {"fields": ("created_at",)}),

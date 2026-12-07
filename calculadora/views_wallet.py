@@ -434,6 +434,20 @@ def pyme_wallet(request, slug):
     )
 
     evolution = wsvc.monthly_evolution(business, today, money, category=evolution_category)
+    evolution_month = None
+    evolution_records = []
+    if evolution_category:
+        records_start, records_end = svc.add_months(svc.month_start(today), -11), today
+        try:
+            year_str, month_str = (request.GET.get("evo_mes") or "").split("-")
+            evolution_month = today.replace(year=int(year_str), month=int(month_str), day=1)
+            if records_start <= evolution_month <= today:
+                records_start, records_end = evolution_month, svc.add_months(evolution_month, 1) - timedelta(days=1)
+            else:
+                evolution_month = None
+        except (ValueError, TypeError):
+            evolution_month = None
+        evolution_records = wsvc.category_records(business, evolution_category, records_start, records_end, money)
 
     history_date = svc.safe_day(request.GET.get("hist_fecha"), default=None)
     history_qs = business.wallet_movements.select_related("category", "account").filter(date__lte=today + timedelta(days=7))
@@ -471,6 +485,8 @@ def pyme_wallet(request, slug):
         "evolution": evolution,
         "evolution_average": (sum((r["expense"] for r in evolution), ZERO) / len(evolution)) if evolution else ZERO,
         "evolution_category": evolution_category,
+        "evolution_month": evolution_month,
+        "evolution_records": evolution_records,
         "entry_date": entry_date,
         "budgets": budgets,
         "balances": balances,

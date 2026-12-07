@@ -1327,6 +1327,10 @@ class PymeBusiness(models.Model):
     )
     notice_text = models.TextField(blank=True, default="", help_text="Aviso que se muestra al entrar (vacio = sin aviso).")
     notice_link = models.URLField(blank=True, default="")
+    notice_deadline = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Fecha y hora limite (ej. de pago). El aviso muestra la cuenta regresiva en el ERP y la billetera. Vacio = sin cuenta regresiva.",
+    )
     wa_payment_info = models.TextField(
         blank=True, default="",
         help_text="Como pagar (alias, CBU, efectivo...). Se agrega al mensaje de cobranza por WhatsApp.",

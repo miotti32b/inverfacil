@@ -1,0 +1,51 @@
+{% comment %}
+Aviso al entrar (ERP y billetera). Se configura en Admin > PyME negocios > "Aviso al entrar".
+- notice_text: el mensaje. notice_link: boton "Contactar". notice_deadline: cuenta regresiva en vivo.
+- Si se cierra, no vuelve a aparecer por 2 horas en ese navegador (para no molestar en cada guardado).
+{% endcomment %}
+{% if business.notice_text or business.notice_deadline %}
+<style>
+  .pn-back{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(32,22,17,.5);padding:18px}.pn-back[hidden]{display:none}
+  .pn-card{width:min(480px,100%);border:2px solid var(--red-dark);border-radius:12px;background:linear-gradient(180deg,#fff8e2,#fffdf7);padding:22px;box-shadow:0 28px 70px rgba(0,0,0,.3);text-align:center}
+  .pn-card h2{margin:0 0 8px;font-size:17px;color:var(--red-dark);text-transform:uppercase;letter-spacing:.04em}
+  .pn-card p{margin:0 0 14px;font-size:18px;line-height:1.3;font-weight:900}
+  .pn-count{display:inline-flex;gap:8px;margin:2px 0 16px}.pn-count div{min-width:70px;border-radius:10px;background:var(--red);color:var(--gold-2);padding:8px 6px}.pn-count b{display:block;font-size:30px;line-height:1}.pn-count small{font-size:11px;font-weight:900;color:var(--gold-2);text-transform:uppercase}
+  .pn-card.urgent .pn-count div{background:#b42318;animation:pnPulse 1.4s ease infinite}.pn-card.expired .pn-count{display:none}
+  .pn-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pn-actions .btn{width:100%}.pn-actions.single{grid-template-columns:1fr}
+  @keyframes pnPulse{50%{transform:scale(1.05)}}
+</style>
+<div class="pn-back" id="pnModal" role="dialog" aria-modal="true" aria-labelledby="pnTitle" hidden>
+  <div class="pn-card" id="pnCard">
+    <h2 id="pnTitle">Aviso</h2>
+    {% if business.notice_text %}<p>{{ business.notice_text }}</p>{% endif %}
+    {% if business.notice_deadline %}
+    <p id="pnStatus">Te quedan</p>
+    <div class="pn-count" aria-live="polite"><div><b id="pnHours">--</b><small>horas</small></div><div><b id="pnMinutes">--</b><small>minutos</small></div></div>
+    {% endif %}
+    <div class="pn-actions {% if not business.notice_link %}single{% endif %}">
+      <button class="btn" type="button" id="pnClose">Cerrar</button>
+      {% if business.notice_link %}<a class="btn primary" href="{{ business.notice_link }}" target="_blank" rel="noopener">Contactar</a>{% endif %}
+    </div>
+  </div>
+</div>
+<script>
+(()=>{
+  const modal=document.getElementById("pnModal"), KEY="pn-closed-{{ business.slug|escapejs }}", QUIET=2*3600e3;
+  const deadline={% if business.notice_deadline %}new Date("{{ business.notice_deadline|date:'c' }}"){% else %}null{% endif %};
+  let closedAt=0;try{closedAt=+localStorage.getItem(KEY)||0}catch(e){}
+  function tick(){
+    if(!deadline)return;
+    const left=deadline-Date.now(), card=document.getElementById("pnCard"), status=document.getElementById("pnStatus");
+    if(left<=0){card.classList.add("expired");card.classList.remove("urgent");status.textContent="El plazo venció.";return}
+    const totalMinutes=Math.floor(left/60000);
+    document.getElementById("pnHours").textContent=Math.floor(totalMinutes/60);
+    document.getElementById("pnMinutes").textContent=String(totalMinutes%60).padStart(2,"0");
+    status.textContent="Te quedan";
+    card.classList.toggle("urgent",left<6*3600e3);
+  }
+  tick();setInterval(tick,30000);
+  if(Date.now()-closedAt>QUIET)modal.hidden=false;
+  document.getElementById("pnClose").addEventListener("click",()=>{modal.hidden=true;try{localStorage.setItem(KEY,String(Date.now()))}catch(e){}});
+})();
+</script>
+{% endif %}

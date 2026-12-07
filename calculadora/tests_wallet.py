@@ -400,3 +400,67 @@ class WalletImprovementsDec2026Tests(WalletBase):
         html = self.client.get(reverse("pyme_erp", kwargs={"slug": self.business.slug})).content.decode()
         select = html[html.index('name="line_product"'):]
         self.assertLess(select.index(">Arabes<"), select.index(">Abiertas<"))
+
+
+class EvolutionCategoryDetailTests(WalletBase):
+    def test_chips_bars_and_records_detail(self):
+        transport = self.business.wallet_categories.get(name="Transporte")
+        last_month = svc_add_months(self.today.replace(day=1), -1)
+        self.post(action="expense", amount="1000", account_id=self.cash.id, category_id=self.food.id, description="super chino")
+        self.post(action="expense", amount="400", account_id=self.cash.id, category_id=self.food.id, description="verduleria",
+                  date=last_month.isoformat())
+        self.post(action="expense", amount="700", account_id=self.cash.id, category_id=transport.id, description="nafta")
+
+        def detail(html):
+            start = html.index('id="detalle"')
+            return html[start:html.index("</section>", start)]
+
+        full = self.client.get(self.url + f"?tab=evolucion&cat={self.food.id}").content.decode()
+        self.assertIn('class="cat-chip active"', full)
+        page = detail(full)
+        self.assertIn("super chino", page)
+        self.assertIn("verduleria", page)
+        self.assertNotIn("nafta", page)
+
+        month_page = detail(self.client.get(self.url + f"?tab=evolucion&cat={self.food.id}&evo_mes={last_month:%Y-%m}").content.decode())
+        self.assertIn("verduleria", month_page)
+        self.assertNotIn("super chino", month_page)
+        self.assertIn("Ver los 12 meses", month_page)
+
+        groups = wsvc.category_records(self.business, self.food, last_month, self.today, wsvc.WalletMoney())
+        self.assertEqual([g["total"] for g in groups], [D("1000"), D("400")])
+
+    def test_invalid_month_falls_back_to_all(self):
+        response = self.client.get(self.url + f"?tab=evolucion&cat={self.food.id}&evo_mes=zz-99")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Detalle de los últimos 12 meses")
+
+
+def svc_add_months(value, months):
+    from calculadora import pymes_services
+    return pymes_services.add_months(value, months)
+
+
+class NoticeCountdownTests(WalletBase):
+    def test_countdown_shows_on_erp_and_wallet(self):
+        erp = reverse("pyme_erp", kwargs={"slug": self.business.slug})
+        for url in (erp, self.url):
+            self.assertNotContains(self.client.get(url), 'id="pnModal"')
+        self.business.notice_text = "Te quedan 24 hs de uso del sistema hasta realizar el pago."
+        self.business.notice_link = "https://wa.me/5490000000000"
+        self.business.notice_deadline = timezone.now() + timedelta(hours=24)
+        self.business.save()
+        for url in (erp, self.url):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, 'id="pnModal"')
+                self.assertContains(response, 'id="pnHours"')
+                self.assertContains(response, "hasta realizar el pago")
+                self.assertContains(response, "Contactar")
+
+    def test_text_only_notice_without_countdown(self):
+        self.business.notice_text = "Aviso simple"
+        self.business.save()
+        response = self.client.get(self.url)
+        self.assertContains(response, "Aviso simple")
+        self.assertNotContains(response, 'id="pnHours"')

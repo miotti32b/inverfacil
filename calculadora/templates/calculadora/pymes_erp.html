@@ -668,18 +668,7 @@
     </div>
   </div>
   {% endif %}
-  {% if business.notice_text %}
-  <div class="modal" id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
-    <div class="modal-card notice-card">
-      <h2 id="noticeTitle">Aviso</h2>
-      <p>{{ business.notice_text }}</p>
-      <div class="notice-actions">
-        <button class="btn" type="button" data-notice-dismiss>Cerrar</button>
-        {% if business.notice_link %}<a class="btn primary" href="{{ business.notice_link }}" target="_blank" rel="noopener">Contactar</a>{% endif %}
-      </div>
-    </div>
-  </div>
-  {% endif %}
+  {% include "calculadora/_pymes_notice.html" %}
   <div class="modal" id="contactModal" hidden>
     <div class="modal-card promo-card" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
       <div class="modal-head"><h2 id="contactTitle">Contactar</h2><button class="modal-close" type="button" data-modal-close>X</button></div>

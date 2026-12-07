@@ -24,6 +24,8 @@
     .bar-track{height:11px;border-radius:999px;background:#f2e8c7;overflow:hidden}.bar-track i{display:block;height:100%;border-radius:inherit;background:var(--red);transition:width .6s}.bar-track.good i{background:var(--ok)}.bar-track.warn i{background:#f59e0b}.bar-track.bad i{background:var(--bad)}.bar-track.blue i{background:var(--blue)}.bar-track.neg i{background:var(--bad)}
     .bar-list{display:grid;gap:9px}.bar-row{display:grid;grid-template-columns:120px 1fr 110px;gap:9px;align-items:center;font-size:12px}.bar-row strong{text-align:right}
     .evo{display:flex;gap:10px;align-items:end;height:220px;overflow-x:auto;border-bottom:1px solid var(--line);padding-top:10px}.evo-col{min-width:52px;display:grid;grid-template-rows:1fr auto auto;height:100%;text-align:center;gap:4px}.evo-bars{display:flex;gap:3px;align-items:end;justify-content:center;height:100%}.evo-bars i{display:block;width:16px;border-radius:5px 5px 0 0;min-height:3px}.evo-bars .in{background:#22a06b}.evo-bars .out{background:#f04438}.evo-col span{font-size:11px;font-weight:900;color:var(--muted)}.evo-col b{font-size:11px}.legend{display:flex;gap:14px;font-size:12px;font-weight:800;color:var(--muted);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+    .cat-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.cat-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:850;cursor:pointer}.cat-chip i{width:9px;height:9px;border-radius:50%;background:var(--c,#776b5e)}.cat-chip.active{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}
+    a.evo-col{color:inherit;border-radius:8px;padding:2px}a.evo-col:hover{background:var(--soft)}a.evo-col.selected{background:var(--soft);outline:2px solid var(--gold)}
     .sheet{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;min-width:680px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:13px}th{background:var(--soft);font-size:11px;color:#6b4f16;text-transform:uppercase;letter-spacing:.07em}td.right,th.right{text-align:right}tr:last-child td{border-bottom:0}
     .pill{display:inline-flex;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:900;background:#ecfdf3;color:var(--ok);border:1px solid #abefc6}.pill.warn{background:#fffaeb;color:var(--warn);border-color:#fedf89}.pill.bad{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.pill.neutral{background:#f4f1ea;color:var(--muted);border-color:var(--line)}
     .mini-actions{display:flex;gap:5px;align-items:center}.mini-actions form{margin:0}.mini-btn{min-width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fffaf0;color:var(--ink);font-weight:950;cursor:pointer;padding:0 8px}.mini-btn.danger{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.mini-btn.ok{background:#ecfdf3;color:var(--ok);border-color:#abefc6}
@@ -258,12 +260,23 @@
     {# ===================== EVOLUCION ===================== #}
     <section class="app-section" id="evolucion" hidden>
       <section class="panel"><div class="panel-head"><div><h2>Últimos 12 meses{% if evolution_category %} · {{ evolution_category.name }}{% endif %}</h2><p>{% if evolution_category %}Cuánto gastaste por mes en {{ evolution_category.name }}. Promedio: {{ evolution_average|money:sym }} por mes.{% else %}Lo que entra (ganancia neta de {{ business.name }} + ingresos personales) vs. lo que gastás, y qué % ahorrás.{% endif %}</p></div>
-          <form method="get" class="inline"><input type="hidden" name="tab" value="evolucion"><select name="cat" aria-label="Filtrar por categoría" onchange="this.form.submit()"><option value="">Todos los gastos</option>{% for c in expense_categories %}<option value="{{ c.id }}" {% if evolution_category and c.id == evolution_category.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select><noscript><button class="btn small primary" type="submit">Ver</button></noscript></form>
         </div>
         <div class="panel-body">
+          <nav class="cat-chips" aria-label="Filtrar por categoría">
+            <a class="cat-chip {% if not evolution_category %}active{% endif %}" href="?tab=evolucion">Todos los gastos</a>
+            {% for c in expense_categories %}<a class="cat-chip {% if evolution_category and c.id == evolution_category.id %}active{% endif %}" href="?tab=evolucion&cat={{ c.id }}" style="--c:{{ c.color|default:'#776b5e' }}"><i></i>{{ c.name }}</a>{% endfor %}
+          </nav>
           {% if evolution_category %}
-          <div class="evo">{% for r in evolution %}<div class="evo-col" title="{{ r.label }}: {{ r.expense|money:sym }}"><div class="evo-bars"><i class="out" style="height:{{ r.expense_pct }}%;width:26px"></i></div><span>{{ r.label }}</span><b>{{ r.expense|money:sym }}</b></div>{% endfor %}</div>
-          <div class="legend"><span><i style="background:#f04438"></i>Gastado en {{ evolution_category.name }}</span><a href="?tab=evolucion" class="btn small">Ver todo</a></div>
+          <div class="evo">{% for r in evolution %}<a class="evo-col {% if evolution_month and evolution_month.year == r.year and evolution_month.month == r.month %}selected{% endif %}" href="?tab=evolucion&cat={{ evolution_category.id }}&evo_mes={{ r.year }}-{{ r.month|stringformat:'02d' }}#detalle" title="Ver los gastos de {{ r.label }}"><div class="evo-bars"><i class="out" style="height:{{ r.expense_pct }}%;width:26px;background:{{ evolution_category.color|default:'#f04438' }}"></i></div><span>{{ r.label }}</span><b>{{ r.expense|money:sym }}</b></a>{% endfor %}</div>
+          <div class="legend"><span><i style="background:{{ evolution_category.color|default:'#f04438' }}"></i>Gastado en {{ evolution_category.name }}</span><span>Tocá un mes para ver solo sus gastos</span></div>
+          <div id="detalle" style="margin-top:16px">
+            <div class="inline" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0;font-size:15px">Detalle{% if evolution_month %} de {{ months|get_month:evolution_month.month }} {{ evolution_month.year }}{% else %} de los últimos 12 meses{% endif %}</h3>{% if evolution_month %}<a class="btn small" href="?tab=evolucion&cat={{ evolution_category.id }}#detalle">Ver los 12 meses</a>{% endif %}</div>
+            {% for group in evolution_records %}
+            <div class="sheet" style="margin-bottom:10px"><table><thead><tr><th colspan="3">{{ group.label }}</th><th class="right">{{ group.total|money:sym }}</th></tr></thead><tbody>
+              {% for m in group.items %}<tr><td>{{ m.date|date:"d/m/Y" }}</td><td>{{ m.description|default:"—" }}{% if m.installment_plan_id %} <span class="pill neutral">cuota</span>{% endif %}</td><td>{{ m.account.name|default:"—" }}</td><td class="right">{{ m.display_amount|money:sym }}</td></tr>{% endfor %}
+            </tbody></table></div>
+            {% empty %}<p class="muted">No hay gastos de {{ evolution_category.name }} en este período.</p>{% endfor %}
+          </div>
           {% else %}
           <div class="evo">{% for r in evolution %}<div class="evo-col" title="Entró {{ r.income|money:sym }} · Gastaste {{ r.expense|money:sym }}"><div class="evo-bars"><i class="in" style="height:{{ r.income_pct }}%"></i><i class="out" style="height:{{ r.expense_pct }}%"></i></div><span>{{ r.label }}</span><b class="{% if r.rate is not None and r.rate < 0 %}muted{% endif %}">{% if r.rate is not None %}{{ r.rate|whole }}%{% else %}—{% endif %}</b></div>{% endfor %}</div>
           <div class="legend"><span><i style="background:#22a06b"></i>Entró</span><span><i style="background:#f04438"></i>Gastaste</span><span>% = tasa de ahorro</span></div>
@@ -346,6 +359,7 @@
     document.querySelectorAll("form[method=post]").forEach(f=>f.addEventListener("submit",e=>{if(e.defaultPrevented)return;f.querySelectorAll("button[type=submit]").forEach(b=>setTimeout(()=>b.disabled=true,0))}));
 
   </script>
+{% include "calculadora/_pymes_notice.html" %}
 {% include "calculadora/_pymes_assistant.html" %}
 </body>
 </html>

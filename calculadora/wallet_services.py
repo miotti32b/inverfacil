@@ -506,3 +506,28 @@ def insights(*, today, totals, previous_totals, bars, previous_bars, budgets, pe
     order = {"bad": 0, "warn": 1, "good": 2, "info": 3}
     items.sort(key=lambda item: order[item["level"]])
     return items
+
+
+def category_records(business, category, start, end, money):
+    """Movimientos de gasto de una categoria, agrupados por mes (mas nuevo primero), con subtotales.
+
+    Es el detalle que explica cada barra del grafico de evolucion filtrado por categoria.
+    """
+    from .models import PersonalWalletMovement
+
+    groups = {}
+    movements = (
+        business.wallet_movements.filter(kind=PersonalWalletMovement.EXPENSE, category=category, date__gte=start, date__lte=end)
+        .select_related("account").order_by("-date", "-created_at")
+    )
+    for movement in movements:
+        key = (movement.date.year, movement.date.month)
+        group = groups.setdefault(key, {
+            "label": f"{svc.MONTH_NAMES[movement.date.month]} {movement.date.year}",
+            "key": f"{movement.date.year}-{movement.date.month:02d}", "total": ZERO, "items": [],
+        })
+        value = money(money.to_ars(movement.amount, movement.currency, movement.date), movement.date)
+        movement.display_amount = value
+        group["total"] += value
+        group["items"].append(movement)
+    return [groups[key] for key in sorted(groups, reverse=True)]
