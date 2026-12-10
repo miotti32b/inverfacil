@@ -84,7 +84,10 @@ class PeriodTests(TestCase):
         self.assertEqual(svc.add_months(date(2026, 1, 15), -2), date(2025, 11, 15))
 
     def test_presets_and_previous(self):
-        six = self.resolve("")
+        month = self.resolve("")  # por defecto: mes en curso
+        self.assertEqual((month.key, month.start, month.end), ("mes", date(2026, 3, 1), self.today))
+        self.assertEqual((month.previous().start, month.previous().end), (date(2026, 2, 1), date(2026, 2, 28)))
+        six = self.resolve("rango=6m")
         self.assertEqual((six.start, six.end), (date(2025, 10, 1), self.today))
         self.assertEqual((six.previous().start, six.previous().end), (date(2025, 4, 1), date(2025, 9, 30)))
         ytd = self.resolve("rango=ytd")
@@ -868,3 +871,49 @@ class MixedPaymentsAnnouncementsClientsTests(PymeFixtureMixin, TestCase):
         page = self.client.get(self.url + "?tab=clientes")
         self.assertNotContains(page, "Precio especial")
         self.assertNotContains(page, 'title="Ventas menos costo variable de lo que compró">Contribución')
+
+
+class MonthDefaultSuppliersInlineTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.login()
+
+    def test_metrics_default_to_current_month_with_daily_chart(self):
+        self.sale(quantity="1", price="5000")
+        response = self.client.get(self.url + "?tab=metricas")
+        self.assertEqual(response.context["period"].key, "mes")
+        charts = response.context["charts"]
+        self.assertTrue(charts["chart_by_day"])
+        self.assertEqual(len(charts["monthly_json"]), self.today.day)       # un punto por dia hasta hoy
+        self.assertEqual(charts["monthly_json"][-1]["sales"], 5000.0)
+        self.assertContains(response, "por día")
+        six = self.client.get(self.url + "?tab=metricas&rango=6m").context["charts"]
+        self.assertFalse(six["chart_by_day"])
+        self.assertEqual(len(six["monthly_json"]), 6)
+        custom = self.client.get(self.url + f"?tab=metricas&anio={self.today.year}&mes=1").context["charts"]
+        self.assertTrue(custom["chart_by_day"])
+        self.assertEqual(len(custom["monthly_json"]), 31)                   # mes pasado completo
+
+    def test_supplier_rename_and_balance_adjustment_are_recorded(self):
+        PymeCost.objects.create(business=self.business, category=self.carne, item="X", amount=D("10000"), supplier="granja sur", paid=False)
+        PymeCost.objects.create(business=self.business, category=self.carne, item="Y", amount=D("5000"), supplier="Granja Sur ", paid=True)
+        self.client.post(self.url, {"action": "supplier_rename", "old_name": "Granja Sur", "new_name": "Granja del Sur"})
+        self.assertEqual(set(PymeCost.objects.values_list("supplier", flat=True)), {"Granja del Sur"})
+        self.assertTrue(PymeAuditLog.objects.filter(model_name="Proveedor", summary__contains="Granja del Sur").exists())
+        self.client.post(self.url, {"action": "supplier_balance", "supplier": "Granja del Sur", "new_balance": "4.000"})
+        adj = PymeSupplierPayment.objects.get(method="ajuste")
+        self.assertEqual(adj.amount, D("6000"))
+        self.assertIn("de $ 10.000 a $ 4.000", adj.notes)
+        self.client.post(self.url, {"action": "supplier_balance", "supplier": "Granja del Sur", "new_balance": "9000"})
+        self.assertEqual(svc.supplier_debt(self.business, "granja del sur"), D("9000"))
+        page = self.client.get(self.url + "?tab=proveedores&rango=12m")
+        self.assertContains(page, "Últimos pagos y ajustes")
+        self.assertContains(page, "a la deuda")
+        self.assertContains(page, 'href="?tab=proveedores&rango=mes"')
+
+    def test_client_inline_rename(self):
+        client = PymeClient.objects.create(business=self.business, name="Maxi", phone="5493516123456", current_price=D("100"))
+        self.client.post(self.url, {"action": "client_update", "client_id": client.id, "current_price": "100", "active": "on", "client_name": "Maximiliano"})
+        client.refresh_from_db()
+        self.assertEqual((client.name, client.phone, client.current_price, client.active), ("Maximiliano", "5493516123456", D("100"), True))
+        self.assertContains(self.client.get(self.url + "?tab=clientes"), 'name="client_name" value="Maximiliano"')

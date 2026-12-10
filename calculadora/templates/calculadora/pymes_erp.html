@@ -55,7 +55,7 @@
       .metrics-head{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px!important}.metrics-head>div{display:contents}.metrics-head h1,.metrics-head p{flex-basis:100%;text-align:center}
       .metrics-head .range-tabs,.metrics-head .cur-tabs{display:flex;flex-wrap:nowrap;gap:3px;margin:0!important;padding:3px;border-radius:10px}
       .metrics-head .cur-tabs{background:#e8f1fd;order:2}.metrics-head .range-tabs:not(.cur-tabs){background:#fdf0dc;order:3}.filter-toggle{order:4;margin:0!important;background:#efe9f8;border-color:#ded2f0}
-      .metrics-head .range-tab,.filter-toggle{padding:6px 8px!important;font-size:11.5px!important;white-space:nowrap}
+      .metrics-head .range-tab,.filter-toggle{padding:5px 6px!important;font-size:11px!important;white-space:nowrap;min-width:0}.metrics-head .range-tabs,.metrics-head .cur-tabs{gap:2px;padding:2px}
       .metrics-head .cur-tabs .range-tab.active{background:#257de0;color:#fff;border-color:#1b64be}.metrics-head .range-tabs:not(.cur-tabs) .range-tab.active{background:#f2a600;color:#2b1a00;border-color:#d28e05}
       .metrics-head .filters.open{order:5;flex-basis:100%}
       .pfilters select,.pfilters input{flex:1 1 45%}.wa-settings,.web-link{flex-wrap:wrap}
@@ -66,6 +66,12 @@
     .contact-btn{background:#1f8f4e;border-color:#18723e;color:#fff;white-space:nowrap}
     .seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 10px;font-weight:900;cursor:pointer}.seg button.on{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.seg button:disabled{opacity:.4;cursor:not-allowed}
     .news-card{width:min(520px,100%)}.news-badge{display:inline-block;background:var(--gold);color:#3a1d0b;font-weight:950;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px;margin-bottom:8px}.news-list{margin:0 0 14px;padding-left:18px;display:grid;gap:8px;font-size:14px;line-height:1.4}
+    .ft-short{display:none}@media (max-width:640px){.ft-long{display:none}.ft-short{display:inline}}
+    .ie{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ie-right{justify-content:flex-end}
+    .ie-btn{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 4px;border-radius:6px;opacity:.55}.ie-btn:hover,.ie-btn:focus-visible{opacity:1;background:var(--soft)}
+    tr:hover .ie-btn{opacity:1}
+    .ie-form{display:flex;align-items:center;gap:4px}.ie-form[hidden]{display:none}.ie-form input{width:170px;padding:7px 9px}
+    body.readonly .ie-btn{display:none!important}
     .subform{grid-column:1/-1;border:1px dashed var(--line);border-radius:8px;padding:10px 10px 0;background:#fffdf5}.subform legend{font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:0 6px}
     .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini-list{display:grid;gap:8px}.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.mini span{color:var(--muted);font-size:12px}.mini strong{font-size:13px}.mini-actions{display:flex;gap:5px;align-items:center}.mini-actions form{margin:0}.mini-btn{min-width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fffaf0;color:var(--ink);font-weight:950;cursor:pointer;padding:0 7px}.mini-btn.danger{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.mini-btn.ok{background:#ecfdf3;color:var(--ok);border-color:#abefc6}
     .sheet{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:13px}th{background:var(--soft);font-size:11px;color:#6b4f16;text-transform:uppercase;letter-spacing:.07em}td.right,th.right{text-align:right}tr:last-child td{border-bottom:0}tfoot td{font-weight:950;background:#fffaf0}.pill{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:900;background:#ecfdf3;color:var(--ok);border:1px solid #abefc6}.pill.warn{background:#fffaeb;color:var(--warn);border-color:#fedf89}.pill.bad{background:#fff1f0;color:var(--bad);border-color:#f5c2bd}.pill.neutral{background:#f4f1ea;color:var(--muted);border-color:var(--line)}.inline-price{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:0}.inline-price input{width:116px;padding:8px 9px}.inline-price .mini-btn{flex:0 0 auto}
@@ -280,11 +286,12 @@
             </div>
             <div>
             <div class="range-tabs">
+              <a class="range-tab {% if period.key == 'mes' %}active{% endif %}" href="?tab=metricas&rango=mes">Este mes</a>
               <a class="range-tab {% if period.key == '6m' %}active{% endif %}" href="?tab=metricas&rango=6m">6 meses</a>
               <a class="range-tab {% if period.key == '12m' %}active{% endif %}" href="?tab=metricas&rango=12m">1 año</a>
               <a class="range-tab {% if period.key == 'ytd' %}active{% endif %}" href="?tab=metricas&rango=ytd">Año actual</a>
             </div>
-            <button class="btn filter-toggle" type="button" data-filter-toggle aria-expanded="false">Elegir meses ▾</button>
+            <button class="btn filter-toggle" type="button" data-filter-toggle aria-expanded="false"><span class="ft-long">Elegir meses</span><span class="ft-short">Meses</span> ▾</button>
             <form class="filters" method="get">
               <input type="hidden" name="tab" value="metricas">
               <label class="field"><span>Año</span><select name="anio" multiple>{% for year in available_years %}<option value="{{ year }}" {% if year in period.years %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
@@ -318,10 +325,10 @@
           </div>
           <div class="charts">
             <div class="chart main viz viz-dark">
-              <div class="viz-head"><div><h3>Ventas, costos y resultado por mes</h3><div class="viz-now" id="vizNow"></div></div><button class="mini-btn" type="button" data-table-toggle="monthlyTable" aria-expanded="false">Ver tabla</button></div>
+              <div class="viz-head"><div><h3>Ventas, costos y resultado {% if charts.chart_by_day %}por día{% else %}por mes{% endif %}</h3><div class="viz-now" id="vizNow"></div></div><button class="mini-btn" type="button" data-table-toggle="monthlyTable" aria-expanded="false">Ver tabla</button></div>
               <div class="viz-legend" aria-hidden="true"><span><i class="key s1"></i>Ventas</span><span><i class="key s2"></i>Costos</span><span><i class="key line s3"></i>Resultado (ventas − costos)</span></div>
-              {% if charts.monthly_json %}<div class="mchart" id="monthlyChart" role="group" aria-label="Ventas, costos y resultado por mes. Detalle en Ver tabla."></div>{% else %}<p class="muted">Sin datos en el período.</p>{% endif %}
-              <div class="sheet viz-table" id="monthlyTable" hidden><table><thead><tr><th>Mes</th><th class="right">Ventas</th><th class="right">Costos</th><th class="right">Resultado</th></tr></thead><tbody>{% for row in charts.monthly_rows %}<tr><td>{{ row.long_label }}</td><td class="right">{{ row.sales|money:sym }}</td><td class="right">{{ row.costs|money:sym }}</td><td class="right">{{ row.result|money:sym }}</td></tr>{% endfor %}</tbody></table></div>
+              {% if charts.monthly_json %}<div class="mchart" id="monthlyChart" role="group" aria-label="Ventas, costos y resultado {% if charts.chart_by_day %}por día{% else %}por mes{% endif %}. Detalle en Ver tabla."></div>{% else %}<p class="muted">Sin datos en el período.</p>{% endif %}
+              <div class="sheet viz-table" id="monthlyTable" hidden><table><thead><tr><th>{% if charts.chart_by_day %}Día{% else %}Mes{% endif %}</th><th class="right">Ventas</th><th class="right">Costos</th><th class="right">Resultado</th></tr></thead><tbody>{% for row in charts.chart_rows %}<tr><td>{{ row.long_label }}</td><td class="right">{{ row.sales|money:sym }}</td><td class="right">{{ row.costs|money:sym }}</td><td class="right">{{ row.result|money:sym }}</td></tr>{% endfor %}</tbody></table></div>
             </div>
             {% if product_chart_json %}<div class="chart main viz">
               <div class="viz-head"><h3>Ganancia bruta por producto</h3><a class="mini-btn" href="?tab=productos">Ver detalle</a></div>
@@ -348,7 +355,11 @@
                 <tbody>
                   {% for client in clients %}
                   <tr>
-                    <td><a class="client-link" href="{% url 'pyme_client' business.slug client.id %}" title="Ver estado de cuenta"><strong>{{ client.name }}</strong></a></td>
+                    <td>
+                      <div class="ie" data-ie><span class="ie-view"><a class="client-link" href="{% url 'pyme_client' business.slug client.id %}" title="Ver estado de cuenta"><strong>{{ client.name }}</strong></a></span><button class="ie-btn" type="button" data-ie-open title="Cambiar nombre">✎</button>
+                        <form class="ie-form" method="post" hidden>{% csrf_token %}<input type="hidden" name="action" value="client_update"><input type="hidden" name="client_id" value="{{ client.id }}"><input type="hidden" name="current_price" value="{{ client.current_price }}"><input type="hidden" name="return_tab" value="clientes">{% if client.active %}<input type="hidden" name="active" value="on">{% endif %}<input name="client_name" value="{{ client.name }}" aria-label="Nuevo nombre de {{ client.name }}" required><button class="mini-btn ok" type="submit" title="Guardar">✓</button><button class="mini-btn" type="button" data-ie-cancel title="Cancelar">✕</button></form>
+                      </div>
+                    </td>
                     <td class="right">{{ client.total|money:sym }}</td>
                     <td class="right">{% if client.balance > 0 %}<span class="pill bad">{{ client.balance|ars }}</span>{% elif client.balance < 0 %}<span class="pill neutral">A favor {{ client.balance|ars }}</span>{% else %}<span class="muted">$ 0</span>{% endif %}</td>
                     {% if not mixed_units %}
@@ -466,7 +477,13 @@
       {# ================= PROVEEDORES ================= #}
       <section class="app-section" id="proveedores" hidden>
         <section class="metrics">
-          <div class="metrics-head"><div><h1>Proveedores</h1><p>{{ period.label }} · deuda = compras no pagadas − pagos registrados. El proveedor sale de lo que cargás en cada compra.</p></div></div>
+          <div class="metrics-head"><div><h1>Proveedores</h1><p>{{ period.label }} · deuda = compras no pagadas − pagos y ajustes. Tocá ✎ para cambiar el nombre o el saldo (queda registrado).</p></div>
+            <div><div class="range-tabs">
+              <a class="range-tab {% if period.key == 'mes' %}active{% endif %}" href="?tab=proveedores&rango=mes">Este mes</a>
+              <a class="range-tab {% if period.key == '6m' %}active{% endif %}" href="?tab=proveedores&rango=6m">6 meses</a>
+              <a class="range-tab {% if period.key == '12m' %}active{% endif %}" href="?tab=proveedores&rango=12m">1 año</a>
+              <a class="range-tab {% if period.key == 'ytd' %}active{% endif %}" href="?tab=proveedores&rango=ytd">Año actual</a>
+            </div></div></div>
           <div class="kpis">
             <div class="kpi {% if supplier_totals.debt > 0 %}bad{% else %}ok{% endif %}"><span>Deuda con proveedores</span><strong>{{ supplier_totals.debt|ars }}</strong><small>{{ supplier_totals.with_debt }} proveedor{{ supplier_totals.with_debt|pluralize:"es" }} con saldo</small></div>
             <div class="kpi"><span>Compras del período</span><strong>{{ supplier_totals.period|ars }}</strong><small>Todos los costos con o sin proveedor</small></div>
@@ -480,8 +497,17 @@
                 <tbody>
                   {% for row in suppliers %}
                   <tr>
-                    <td><strong>{{ row.name }}</strong><br><span class="muted" style="font-size:12px">{{ row.count }} compra{{ row.count|pluralize }}</span></td>
-                    <td class="right">{% if row.debt > 0 %}<span class="pill bad">{{ row.debt|ars }}</span>{% elif row.debt < 0 %}<span class="pill neutral">A favor {{ row.debt|ars }}</span>{% else %}$ 0{% endif %}</td>
+                    <td>
+                      <div class="ie" data-ie><span class="ie-view"><strong>{{ row.name }}</strong></span>{% if row.key != "(sin proveedor)" %}<button class="ie-btn" type="button" data-ie-open title="Cambiar nombre">✎</button>{% endif %}
+                        <form class="ie-form" method="post" hidden>{% csrf_token %}<input type="hidden" name="action" value="supplier_rename"><input type="hidden" name="old_name" value="{{ row.name }}"><input name="new_name" value="{{ row.name }}" aria-label="Nuevo nombre de {{ row.name }}" required><button class="mini-btn ok" type="submit" title="Guardar">✓</button><button class="mini-btn" type="button" data-ie-cancel title="Cancelar">✕</button></form>
+                      </div>
+                      <span class="muted" style="font-size:12px">{{ row.count }} compra{{ row.count|pluralize }}</span>
+                    </td>
+                    <td class="right">
+                      <div class="ie ie-right" data-ie><span class="ie-view">{% if row.debt > 0 %}<span class="pill bad">{{ row.debt|ars }}</span>{% elif row.debt < 0 %}<span class="pill neutral">A favor {{ row.debt|ars }}</span>{% else %}$ 0{% endif %}</span>{% if row.key != "(sin proveedor)" %}<button class="ie-btn" type="button" data-ie-open title="Actualizar saldo">✎</button>{% endif %}
+                        <form class="ie-form" method="post" hidden>{% csrf_token %}<input type="hidden" name="action" value="supplier_balance"><input type="hidden" name="supplier" value="{{ row.name }}"><input name="new_balance" value="{{ row.debt|floatformat:0 }}" inputmode="decimal" aria-label="Saldo nuevo con {{ row.name }}" style="width:110px"><button class="mini-btn ok" type="submit" title="Guardar saldo">✓</button><button class="mini-btn" type="button" data-ie-cancel title="Cancelar">✕</button></form>
+                      </div>
+                    </td>
                     <td class="right">{{ row.period|ars }}</td>
                     <td class="right">{{ row.share|floatformat:0 }}%</td>
                     <td class="right">{{ row.total|ars }}</td>
@@ -510,8 +536,28 @@
                   <button class="btn primary full" type="submit">Guardar pago</button>
                 </div>
               </form>
-              <h3 style="margin:14px 0 8px">Últimos pagos</h3>
-              <div class="mini-list">{% for pay in recent_supplier_payments %}<div class="mini"><div><strong>{{ pay.supplier }} · {{ pay.amount|ars }}</strong><br><span>{{ pay.date|date:"d/m/Y" }} · {{ pay.method|capfirst }}{% if pay.notes %} · {{ pay.notes }}{% endif %}</span></div><form method="post" onsubmit="return confirm('¿Borrar este pago?')">{% csrf_token %}<input type="hidden" name="action" value="supplier_payment_delete"><input type="hidden" name="payment_id" value="{{ pay.id }}"><button class="mini-btn danger" type="submit">X</button></form></div>{% empty %}<p class="muted">Sin pagos registrados.</p>{% endfor %}</div>
+            </div>
+          </div>
+          <div class="panel-body" style="padding-top:0">
+            <h3 style="margin:0 0 8px">Últimos pagos y ajustes</h3>
+            <div class="sheet">
+              <table>
+                <thead><tr><th>Fecha</th><th>Proveedor</th><th>Tipo</th><th>Detalle</th><th class="right">Importe</th><th></th></tr></thead>
+                <tbody>
+                  {% for pay in recent_supplier_payments %}
+                  <tr>
+                    <td>{{ pay.date|date:"d/m/Y" }}</td>
+                    <td><strong>{{ pay.supplier }}</strong></td>
+                    <td>{% if pay.method == "ajuste" %}<span class="pill neutral">Ajuste de saldo</span>{% else %}<span class="pill">{{ pay_labels|get_item:pay.method|default:pay.method }}</span>{% endif %}</td>
+                    <td class="muted">{{ pay.notes|default:"—" }}</td>
+                    <td class="right">{% if pay.amount < 0 %}<span class="num-bad">suma {{ pay.amount|ars|cut:"-" }} a la deuda</span>{% else %}{{ pay.amount|ars }}{% endif %}</td>
+                    <td><form method="post" onsubmit="return confirm('¿Borrar este movimiento?')">{% csrf_token %}<input type="hidden" name="action" value="supplier_payment_delete"><input type="hidden" name="payment_id" value="{{ pay.id }}"><button class="mini-btn danger" type="submit" title="Borrar">X</button></form></td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="6" class="muted">Sin pagos registrados.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -858,6 +904,14 @@
       [item,qtyEl,amt].forEach(el=>el&&el.addEventListener("input",upd));item&&item.addEventListener("change",upd);upd();
       const pp=$("productionProduct"),pu=$("productionUnit");function pupd(){if(pp)pu.textContent=pp.selectedOptions[0]?.dataset.unit||""}pp&&pp.addEventListener("change",pupd);pupd();
     })();
+    // ---- Edicion en la tabla (nombres de clientes y proveedores, saldo de proveedores) ----
+    document.querySelectorAll("[data-ie]").forEach(box=>{const view=box.querySelector(".ie-view"),btn=box.querySelector("[data-ie-open]"),form=box.querySelector(".ie-form");if(!btn||!form)return;
+      const input=form.querySelector("input:not([type=hidden])"),initial=input.value;
+      const open=()=>{view.hidden=true;btn.hidden=true;form.hidden=false;input.focus();input.select()};
+      const close=()=>{input.value=initial;form.hidden=true;view.hidden=false;btn.hidden=false};
+      btn.addEventListener("click",open);form.querySelector("[data-ie-cancel]").addEventListener("click",close);
+      input.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});
+      form.addEventListener("submit",e=>{if(input.value.trim()===initial.trim()){e.preventDefault();close()}})});
     // ---- Proveedores: "Pagar" completa el formulario ----
     document.querySelectorAll("[data-pay-supplier]").forEach(btn=>btn.addEventListener("click",()=>{$("supPayName").value=btn.dataset.paySupplier;$("supPayAmount").value=btn.dataset.paySupplierAmount;$("supPayAmount").focus()}));
     // ---- Mi web: copiar link ----
@@ -983,7 +1037,7 @@
           const v=document.createElement("span");v.className="v";v.textContent=fullMoney(d.value);
           row.append(n,tr,v);pBox.appendChild(row)});
       }
-      document.querySelectorAll("[data-filter-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const f=btn.nextElementSibling;const open=f.classList.toggle("open");btn.setAttribute("aria-expanded",String(open));btn.textContent=open?"Ocultar meses ▴":"Elegir meses ▾"}));
+      document.querySelectorAll("[data-filter-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const f=btn.nextElementSibling;const open=f.classList.toggle("open");btn.setAttribute("aria-expanded",String(open));btn.lastChild.textContent=open?" ▴":" ▾"}));
       document.querySelectorAll("[data-table-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const t=$(btn.dataset.tableToggle);t.hidden=!t.hidden;btn.setAttribute("aria-expanded",String(!t.hidden));btn.textContent=t.hidden?"Ver tabla":"Ocultar tabla"}));
       const redraw=()=>{const sec=$("metricas");if(sec&&!sec.hidden){drawMonthly();drawProducts()}};
       appTabs.forEach(b=>b.addEventListener("click",()=>requestAnimationFrame(redraw)));

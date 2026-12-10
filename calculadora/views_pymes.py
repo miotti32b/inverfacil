@@ -467,6 +467,53 @@ def _act_supplier_payment(ctx):
     return f"Pago a {supplier} registrado.", {"tab": "proveedores"}
 
 
+def _supplier_log(ctx, summary, data):
+    PymeAuditLog.objects.create(
+        business=ctx.business, user=ctx.user if ctx.user.is_authenticated else None,
+        action=PymeAuditLog.UPDATE, model_name="Proveedor", object_id=0, summary=summary[:240], data=data,
+    )
+
+
+def _act_supplier_rename(ctx):
+    """Cambia el nombre del proveedor en todas sus compras y pagos (queda en el registro de cambios)."""
+    old_key = svc.supplier_key(ctx.post.get("old_name"))
+    new_name = ctx.text("new_name", 120)
+    if not new_name:
+        raise svc.FieldError("Nombre del proveedor: es obligatorio.")
+    if old_key == svc.NO_SUPPLIER.lower():
+        raise svc.FieldError("Las compras sin proveedor no se pueden renombrar desde acá: editá cada compra.")
+    costs = [c for c in PymeCost.all_objects.filter(business=ctx.business).only("id", "supplier") if svc.supplier_key(c.supplier) == old_key]
+    payments = [p for p in PymeSupplierPayment.all_objects.filter(business=ctx.business).only("id", "supplier") if svc.supplier_key(p.supplier) == old_key]
+    if not costs and not payments:
+        raise svc.FieldError("No encontré ese proveedor.")
+    old_name = (costs or payments)[0].supplier
+    PymeCost.all_objects.filter(id__in=[c.id for c in costs]).update(supplier=new_name)
+    PymeSupplierPayment.all_objects.filter(id__in=[p.id for p in payments]).update(supplier=new_name)
+    _supplier_log(ctx, f"Proveedor renombrado: {old_name} -> {new_name}", {"from": old_name, "to": new_name, "costs": len(costs), "payments": len(payments)})
+    return f"Proveedor renombrado: {old_name} → {new_name} ({len(costs)} compra{'s' if len(costs) != 1 else ''}).", {"tab": "proveedores"}
+
+
+def _act_supplier_balance(ctx):
+    """Actualiza el saldo con un proveedor registrando un ajuste (positivo baja la deuda, negativo la sube)."""
+    name = ctx.text("supplier", 120)
+    key = svc.supplier_key(name)
+    raw = str(ctx.post.get("new_balance") or "").strip().replace("$", "")
+    negative = raw.startswith("-")
+    new_balance = svc.parse_money(raw.lstrip("-"), label="Saldo nuevo", required=False)
+    if negative:
+        new_balance = -new_balance
+    current = svc.supplier_debt(ctx.business, key)
+    difference = current - new_balance
+    if difference == 0:
+        return f"El saldo con {name} ya era {svc.money_text(current)}.", {"tab": "proveedores"}
+    payment = PymeSupplierPayment.objects.create(
+        business=ctx.business, supplier=name, date=ctx.today, amount=difference, method="ajuste", created_by=ctx.user,
+        notes=f"Ajuste de saldo: de {svc.money_text(current)} a {svc.money_text(new_balance)}",
+    )
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, payment, f"Ajuste saldo {name}: {current:.0f} -> {new_balance:.0f}")
+    return f"Saldo con {name} actualizado a {svc.money_text(new_balance)} (quedó registrado como ajuste).", {"tab": "proveedores"}
+
+
 def _act_supplier_payment_delete(ctx):
     payment = get_object_or_404(PymeSupplierPayment, pk=ctx.post.get("payment_id"), business=ctx.business)
     payment.soft_delete(ctx.user)
@@ -767,6 +814,8 @@ ACTIONS = {
     "wa_settings": _act_wa_settings,
     "supplier_payment": _act_supplier_payment,
     "supplier_payment_delete": _act_supplier_payment_delete,
+    "supplier_rename": _act_supplier_rename,
+    "supplier_balance": _act_supplier_balance,
     "site_settings": _act_site_settings,
     "announcement_seen": _act_announcement_seen,
     "purge": _act_purge,
@@ -951,7 +1000,8 @@ def _erp_context(request, business, urls, today):
         "suppliers": supplier_list,
         "supplier_totals": supplier_totals,
         "supplier_names": sorted({r["name"] for r in supplier_list if r["key"] != svc.NO_SUPPLIER.lower()}, key=str.lower),
-        "recent_supplier_payments": business.supplier_payments.all()[:10],
+        "recent_supplier_payments": business.supplier_payments.all()[:25],
+        "pay_labels": svc.PAY_LABELS,
         "client_phones_json": {c.name: c.phone for c in business.clients.filter(active=True).exclude(phone="")},
         "site_url": request.build_absolute_uri(reverse("pyme_site", kwargs={"slug": business.slug})),
         "adding_reasons": PymeProductAdjustment.ADDING_REASONS,

@@ -28,6 +28,7 @@ MONTHS = [
     (7, "Julio"), (8, "Agosto"), (9, "Septiembre"), (10, "Octubre"), (11, "Noviembre"), (12, "Diciembre"),
 ]
 MONTH_NAMES = dict(MONTHS)
+WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 
 MAX_FUTURE_DAYS = 7
 MIN_DATE = date(2000, 1, 1)
@@ -174,7 +175,7 @@ def iter_months(start, end):
 
 @dataclass
 class Period:
-    key: str  # "6m" | "12m" | "ytd" | "custom"
+    key: str  # "mes" | "6m" | "12m" | "ytd" | "custom"
     label: str
     start: date = None
     end: date = None
@@ -184,6 +185,13 @@ class Period:
     @property
     def is_custom(self):
         return self.key == "custom"
+
+    @property
+    def is_single_month(self):
+        """Un solo mes: el grafico va por dia en lugar de por mes."""
+        if self.is_custom:
+            return len(self.years) == 1 and len(self.months) == 1
+        return self.key == "mes"
 
     def apply(self, queryset):
         if self.is_custom:
@@ -203,6 +211,10 @@ class Period:
                 key="custom", years=years, months=list(self.months),
                 label=f"{', '.join(str(y) for y in sorted(years, reverse=True))} - mismos meses",
             )
+        if self.key == "mes":
+            start = add_months(self.start, -1)
+            end = add_months(self.end, -1)
+            return Period(key="mes", start=start, end=end, label=f"{start:%d/%m/%Y} al {end:%d/%m/%Y}")
         if self.key == "ytd":
             start = date(self.start.year - 1, 1, 1)
             end = add_months(self.end, -12)
@@ -236,12 +248,14 @@ def resolve_period(params, *, today, reference_day):
         return Period(key="custom", years=years, months=months,
                       label=f"{', '.join(str(y) for y in years)} - {month_label}")
 
-    key = params.get("rango", "6m")
+    key = params.get("rango", "mes")
+    if key == "6m":
+        return Period(key="6m", start=add_months(month_start(today), -5), end=today, label="Últimos 6 meses")
     if key == "12m":
         return Period(key="12m", start=add_months(month_start(today), -11), end=today, label="Últimos 12 meses")
     if key == "ytd":
         return Period(key="ytd", start=date(today.year, 1, 1), end=today, label=f"Año actual {today.year}")
-    return Period(key="6m", start=add_months(month_start(today), -5), end=today, label="Últimos 6 meses")
+    return Period(key="mes", start=month_start(today), end=today, label=f"{MONTH_NAMES[today.month]} {today.year} (mes en curso)")
 
 
 # ============================================================
@@ -435,6 +449,25 @@ def build_charts(period, sales, costs, money):
         y = Decimal("92") - (row["result"] - min_result) / result_range * Decimal("78")
         points.append(f"{x:.2f},{y:.2f}")
 
+    # Un solo mes: una barra por dia (todo el mes, o hasta hoy si es el mes en curso). Si no, por mes.
+    by_day = period.is_single_month
+    chart_rows = monthly_rows
+    if by_day:
+        if period.is_custom:
+            first = date(period.years[0], period.months[0], 1)
+            last = add_months(first, 1) - timedelta(days=1)
+        else:
+            first, last = period.start, period.end
+        chart_rows = []
+        day = first
+        while day <= last:
+            values = daily.get(day, {"sales": ZERO, "units": ZERO, "costs": ZERO})
+            chart_rows.append({
+                "label": str(day.day), "long_label": f"{WEEKDAYS[day.weekday()]} {day:%d/%m}",
+                "sales": values["sales"], "costs": values["costs"], "result": values["sales"] - values["costs"],
+            })
+            day += timedelta(days=1)
+
     cost_bars = [
         {"category_id": key[0], "category": key[1], "total": total}
         for key, total in sorted(cost_categories.items(), key=lambda i: -i[1])
@@ -452,8 +485,10 @@ def build_charts(period, sales, costs, money):
         "monthly_result_points": " ".join(points),
         "monthly_json": [
             {"label": row["label"], "long": row["long_label"], "sales": float(row["sales"]), "costs": float(row["costs"]), "result": float(row["result"])}
-            for row in monthly_rows
+            for row in chart_rows
         ],
+        "chart_rows": chart_rows,
+        "chart_by_day": by_day,
         "cost_bars": cost_bars,
         "hidden_cost_categories": sorted(({"id": k, "name": v} for k, v in hidden_categories.items()), key=lambda r: r["name"]),
         "top_product": {"name": top_product[0], **top_product[1]} if top_product else None,
@@ -892,7 +927,7 @@ def recipe_breakdown(product, supply_costs, product_costs):
 # ============================================================
 
 PAY_METHODS = [("efectivo", "Efectivo"), ("transferencia", "Transferencia"), ("otro", "Otro")]
-PAY_LABELS = dict(PAY_METHODS + [("mercadopago", "Mercado Pago"), ("cheque", "Cheque"), ("cuenta", "A cuenta")])
+PAY_LABELS = dict(PAY_METHODS + [("mercadopago", "Mercado Pago"), ("cheque", "Cheque"), ("cuenta", "A cuenta"), ("ajuste", "Ajuste de saldo")])
 NO_SUPPLIER = "(Sin proveedor)"
 
 
@@ -1042,3 +1077,12 @@ def supplier_rows(business, period, today):
         "with_debt": sum(1 for r in result if r["debt"] > 0),
     }
     return result, totals
+
+
+def supplier_debt(business, key):
+    """Deuda actual con un proveedor (compras no pagadas - pagos y ajustes)."""
+    from .models import PymeCost, PymeSupplierPayment
+
+    unpaid = sum((c.amount for c in PymeCost.objects.filter(business=business, paid=False).only("supplier", "amount") if supplier_key(c.supplier) == key), ZERO)
+    paid = sum((p.amount for p in PymeSupplierPayment.objects.filter(business=business).only("supplier", "amount") if supplier_key(p.supplier) == key), ZERO)
+    return unpaid - paid
