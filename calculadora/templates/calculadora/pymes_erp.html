@@ -66,6 +66,10 @@
     .contact-btn{background:#1f8f4e;border-color:#18723e;color:#fff;white-space:nowrap}
     .seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 10px;font-weight:900;cursor:pointer}.seg button.on{background:var(--red);border-color:var(--red-dark);color:var(--gold-2)}.seg button:disabled{opacity:.4;cursor:not-allowed}
     .news-card{width:min(520px,100%)}.news-badge{display:inline-block;background:var(--gold);color:#3a1d0b;font-weight:950;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px;margin-bottom:8px}.news-list{margin:0 0 14px;padding-left:18px;display:grid;gap:8px;font-size:14px;line-height:1.4}
+    .purchase-extra{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:6px 12px;align-items:end;border:1px dashed var(--line);border-radius:8px;padding:10px;background:#fffdf5}.purchase-extra[hidden]{display:none}.purchase-extra #newItemWrap{grid-column:1/-1;margin:0}.purchase-extra .check{height:auto;margin-bottom:12px}.purchase-extra #unitWrap{margin-bottom:0}
+    .acc-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.acc-quick .range-tab{cursor:pointer;font:inherit;font-size:13px;font-weight:900}.acc-btn{font-size:16px;padding:14px}
+    .acc-info{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px}.acc-info ul{margin:0 0 10px;padding-left:18px;display:grid;gap:6px;font-size:14px}
+    @media (max-width:640px){.purchase-extra{grid-template-columns:1fr}}
     .ft-short{display:none}@media (max-width:640px){.ft-long{display:none}.ft-short{display:inline}}
     .ie{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ie-right{justify-content:flex-end}
     .ie-btn{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 4px;border-radius:6px;opacity:.55}.ie-btn:hover,.ie-btn:focus-visible{opacity:1;background:var(--soft)}
@@ -133,6 +137,7 @@
         <button class="app-tab" type="button" data-section="cuenta">Cuenta corriente{% if receivables %}<span class="badge">{{ receivables|length }}</span>{% endif %}</button>
         <button class="app-tab" type="button" data-section="insumos">Insumos{% if low_supplies %}<span class="badge">{{ low_supplies|length }}</span>{% endif %}</button>
         <a class="app-tab" href="{{ urls.wallet }}">Billetera</a>
+        <button class="app-tab" type="button" data-section="contadora">Contadora</button>
         <button class="app-tab" type="button" data-section="web">Mi web</button>
         <a class="app-tab" href="{{ urls.brand }}">Mi marca y productos</a>
       </nav>
@@ -197,14 +202,20 @@
               </form>
               <form class="tab-panel" id="purchase" method="post" hidden>
                 {% csrf_token %}<input type="hidden" name="action" value="purchase">
-                {% if resale_products or purchase_supplies %}
+                {% if resale_products or purchase_supplies or purchase_categories %}
                 <div class="form-grid">
                   <label class="field"><span>Fecha</span><input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
                   <label class="field wide"><span>¿Qué compraste?</span><select name="purchase_item" id="purchaseItem" required>
                     <option value="">Elegí…</option>
                     {% if resale_products %}<optgroup label="Mercadería para revender">{% for product in resale_products %}<option value="p:{{ product.id }}" data-unit="{% if product.sale_unit == 'kg' %}kg{% else %}{{ unit }}{% endif %}">{{ product.name }}</option>{% endfor %}</optgroup>{% endif %}
                     {% if purchase_supplies %}<optgroup label="Insumos">{% for supply in purchase_supplies %}<option value="s:{{ supply.id }}" data-unit="{{ supply.unit }}">{{ supply.name }}</option>{% endfor %}</optgroup>{% endif %}
+                    {% for pc in purchase_categories %}<optgroup label="{{ pc.category.name|capfirst }}{% if pc.category.cost_type == 'fixed' %} (gasto fijo){% endif %}">{% for item in pc.items %}<option value="c:{{ pc.category.id }}:{{ item }}" data-cat="1" data-stock="{% if pc.stock %}1{% else %}0{% endif %}">{{ item|lower|capfirst }}</option>{% endfor %}<option value="c:{{ pc.category.id }}:__new__" data-cat="1" data-new="1" data-stock="{% if pc.stock %}1{% else %}0{% endif %}">Otro de {{ pc.category.name|lower }}…</option></optgroup>{% endfor %}
                   </select></label>
+                  <div class="full purchase-extra" id="purchaseExtra" hidden>
+                    <label class="field" id="newItemWrap" hidden><span>¿Qué compraste?</span><input name="new_item" id="newItem" placeholder="Ej: Bandejas de aluminio" autocomplete="off"></label>
+                    <label class="check"><input type="checkbox" name="track_stock" id="trackStock"> Sumar al stock como insumo (para recetas y control de stock)</label>
+                    <label class="field" id="unitWrap" hidden><span>Se mide en</span><select name="unit" id="purchaseUnitSel">{% for value, label in supply_units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+                  </div>
                   <label class="field"><span>Cantidad</span><div class="qty-wrap"><input name="quantity" id="purchaseQty" inputmode="decimal" placeholder="Ej: 20" required><em id="purchaseUnit"></em></div></label>
                   <label class="field"><span>Importe total</span><input name="amount" id="purchaseAmount" inputmode="decimal" placeholder="0" required></label>
                   <label class="field"><span>Precio por unidad</span><input id="purchaseUnitPrice" readonly tabindex="-1" placeholder="—"></label>
@@ -215,7 +226,7 @@
                   <label class="field full"><span>Nota</span><input name="notes" placeholder="Detalle opcional"></label>
                 </div>
                 <button class="btn primary full" type="submit" data-save-button>Guardar compra</button>
-                <p class="muted" style="font-size:12px;margin:8px 0 0">Suma stock y queda como costo del día. La mercadería de reventa define su costo y margen; los insumos, el costo de tus recetas.</p>
+                <p class="muted" style="font-size:12px;margin:8px 0 0">Queda como costo del día. La mercadería de reventa y los insumos suman stock: la reventa define su costo y margen, y los insumos el costo de tus recetas. Los demás gastos (gas, envíos, limpieza…) se cargan en su rubro.</p>
                 {% else %}
                 <p class="muted">Para registrar compras, marcá productos como <b>Reventa</b> (pestaña Productos) o cargá tus <a href="?tab=insumos"><u>insumos</u></a>.</p>
                 {% endif %}
@@ -563,6 +574,39 @@
         </section>
       </section>
 
+      {# ================= CONTADORA ================= #}
+      <section class="app-section" id="contadora" hidden>
+        <section class="metrics">
+          <div class="metrics-head"><div><h1>Para la contadora</h1><p>Descargá un Excel con todo lo cargado en el período: ventas, compras y gastos, cobros y pagos a proveedores.</p></div></div>
+          <div class="panel-body grid">
+            <form method="get" action="{% url 'pyme_accounting' business.slug %}" class="acc-form" id="accForm">
+              <div class="acc-quick" role="group" aria-label="Período rápido">
+                <button class="range-tab" type="button" data-acc="{{ accounting.month_start|date:'Y-m-d' }}|{{ today|date:'Y-m-d' }}">Este mes</button>
+                <button class="range-tab" type="button" data-acc="{{ accounting.prev_start|date:'Y-m-d' }}|{{ accounting.prev_end|date:'Y-m-d' }}">Mes anterior</button>
+                <button class="range-tab" type="button" data-acc="{{ accounting.year_start|date:'Y-m-d' }}|{{ today|date:'Y-m-d' }}">Año actual</button>
+              </div>
+              <div class="form-grid" style="grid-template-columns:1fr 1fr">
+                <label class="field"><span>Desde</span><input type="date" name="desde" id="accFrom" value="{{ accounting.month_start|date:'Y-m-d' }}" required></label>
+                <label class="field"><span>Hasta</span><input type="date" name="hasta" id="accTo" value="{{ today|date:'Y-m-d' }}" required></label>
+              </div>
+              <button class="btn primary full acc-btn" type="submit">⬇ Descargar Excel</button>
+              <p class="muted" style="font-size:12px;margin:8px 0 0">El archivo se descarga en tu celular o computadora y lo podés mandar por WhatsApp o mail.</p>
+            </form>
+            <div class="acc-info">
+              <h3 style="margin:0 0 8px">Qué trae el Excel</h3>
+              <ul>
+                <li><b>Resumen:</b> por mes, ventas, cobrado al contado, ventas a cuenta, compras y gastos, gastos fijos, compras sin pagar y resultado.</li>
+                <li><b>Ventas:</b> fecha, N° de pedido, cliente, producto, cantidad, precio, total, si se cobró y con qué medio.</li>
+                <li><b>Compras y gastos:</b> fecha, rubro (fijo o variable), ítem, proveedor, importe, si se pagó y cómo.</li>
+                <li><b>Cobros:</b> pagos de clientes a su cuenta corriente.</li>
+                <li><b>Pagos a proveedores:</b> pagos y ajustes de saldo.</li>
+              </ul>
+              <p class="muted" style="font-size:12px">Son registros internos (comprobantes no fiscales). Cada hoja tiene filtros y totales.</p>
+            </div>
+          </div>
+        </section>
+      </section>
+
       {# ================= MI WEB ================= #}
       <section class="app-section" id="web" hidden>
         <section class="metrics">
@@ -900,7 +944,11 @@
     // ---- Compra y produccion: unidad y precio por unidad ----
     (function(){
       const item=$("purchaseItem"),qtyEl=$("purchaseQty"),amt=$("purchaseAmount"),each=$("purchaseUnitPrice"),u=$("purchaseUnit");
-      function upd(){if(!item)return;const opt=item.selectedOptions[0];u.textContent=opt&&opt.dataset.unit?opt.dataset.unit:"";const q=cleanQty(qtyEl.value),a=clean(amt.value);each.value=q&&a?"$ "+Math.round(a/q).toLocaleString("es-AR")+(u.textContent?" / "+u.textContent:""):"";syncPay("purchase",a)}
+      const extra=$("purchaseExtra"),track=$("trackStock"),newWrap=$("newItemWrap"),unitWrap=$("unitWrap"),unitSel=$("purchaseUnitSel");
+      function extraUpd(){if(!item||!extra)return;const opt=item.selectedOptions[0]||{dataset:{}};const isCat=opt.dataset.cat==="1";extra.hidden=!isCat;newWrap.hidden=opt.dataset.new!=="1";$("newItem").required=opt.dataset.new==="1";unitWrap.hidden=!(isCat&&track.checked);qtyEl.required=!isCat||track.checked;qtyEl.placeholder=isCat&&!track.checked?"Opcional":"Ej: 20"}
+      item&&item.addEventListener("change",()=>{const opt=item.selectedOptions[0];if(opt&&opt.dataset.cat==="1")track.checked=opt.dataset.stock==="1";extraUpd();upd()});
+      track&&track.addEventListener("change",()=>{extraUpd();upd()});unitSel&&unitSel.addEventListener("change",upd);
+      function upd(){if(!item)return;const opt=item.selectedOptions[0];u.textContent=opt&&opt.dataset.unit?opt.dataset.unit:(opt&&opt.dataset.cat==="1"?(track.checked?unitSel.value:"un."):"");const q=cleanQty(qtyEl.value),a=clean(amt.value);each.value=q&&a?"$ "+Math.round(a/q).toLocaleString("es-AR")+(u.textContent?" / "+u.textContent:""):"";syncPay("purchase",a)}
       [item,qtyEl,amt].forEach(el=>el&&el.addEventListener("input",upd));item&&item.addEventListener("change",upd);upd();
       const pp=$("productionProduct"),pu=$("productionUnit");function pupd(){if(pp)pu.textContent=pp.selectedOptions[0]?.dataset.unit||""}pp&&pp.addEventListener("change",pupd);pupd();
     })();
@@ -912,6 +960,8 @@
       btn.addEventListener("click",open);form.querySelector("[data-ie-cancel]").addEventListener("click",close);
       input.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});
       form.addEventListener("submit",e=>{if(input.value.trim()===initial.trim()){e.preventDefault();close()}})});
+    // ---- Contadora: periodos rapidos ----
+    document.querySelectorAll("[data-acc]").forEach(btn=>btn.addEventListener("click",()=>{const[a,b]=btn.dataset.acc.split("|");$("accFrom").value=a;$("accTo").value=b;document.querySelectorAll("[data-acc]").forEach(x=>x.classList.toggle("active",x===btn))}));
     // ---- Proveedores: "Pagar" completa el formulario ----
     document.querySelectorAll("[data-pay-supplier]").forEach(btn=>btn.addEventListener("click",()=>{$("supPayName").value=btn.dataset.paySupplier;$("supPayAmount").value=btn.dataset.paySupplierAmount;$("supPayAmount").focus()}));
     // ---- Mi web: copiar link ----

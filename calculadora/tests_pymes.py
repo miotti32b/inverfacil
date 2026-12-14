@@ -17,6 +17,7 @@ from calculadora.models import (
     PymeClient,
     PymeCost,
     PymeCostCategory,
+    PymeCostItem,
     PymePayment,
     PymeAnnouncement,
     PymeOrder,
@@ -917,3 +918,65 @@ class MonthDefaultSuppliersInlineTests(PymeFixtureMixin, TestCase):
         client.refresh_from_db()
         self.assertEqual((client.name, client.phone, client.current_price, client.active), ("Maximiliano", "5493516123456", D("100"), True))
         self.assertContains(self.client.get(self.url + "?tab=clientes"), 'name="client_name" value="Maximiliano"')
+
+
+class PurchaseCategoriesAccountingTests(PymeFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.materia = PymeCostCategory.objects.create(business=self.business, name="MATERIA PRIMA")
+        self.servicios = PymeCostCategory.objects.create(business=self.business, name="SERVICIOS", cost_type=PymeCostCategory.FIXED)
+        self.login()
+
+    def buy(self, item, qty="", amount="1000", **extra):
+        data = {"action": "purchase", "purchase_item": item, "quantity": qty, "amount": amount, "payment_method": "efectivo"}
+        data.update(extra)
+        return self.client.post(self.url, data, follow=True)
+
+    def test_purchase_any_category_item_with_or_without_stock(self):
+        self.buy(f"c:{self.servicios.id}:GAS", amount="15000")               # gasto sin stock, sin cantidad
+        gas = PymeCost.objects.get(item="GAS")
+        self.assertEqual((gas.category, gas.amount), (self.servicios, D("15000")))
+        self.assertFalse(PymeSupply.objects.filter(name__iexact="gas").exists())
+        self.buy(f"c:{self.materia.id}:PAN RALLADO", qty="5", amount="10000", track_stock="on", unit="kg")
+        pan = PymeSupply.objects.get(business=self.business, name__iexact="pan rallado")
+        self.assertEqual((pan.unit, svc.current_stock(pan)), ("kg", D("5")))
+        self.assertEqual(PymeCost.objects.get(item="PAN RALLADO").category, self.materia)
+        self.buy(f"c:{self.materia.id}:PAN RALLADO", qty="2", amount="4000", track_stock="on", unit="u")  # reusa el insumo
+        self.assertEqual(PymeSupply.objects.filter(name__iexact="pan rallado").count(), 1)
+        self.assertEqual(svc.current_stock(pan), D("7"))
+        response = self.buy(f"c:{self.materia.id}:__new__", qty="10", amount="3000", new_item="Bandejas", track_stock="on", unit="u")
+        self.assertContains(response, "Sumó al stock de insumos")
+        self.assertTrue(PymeCostItem.objects.filter(category=self.materia, name="BANDEJAS").exists())
+        self.buy(f"c:{self.materia.id}:__new__", qty="1", amount="100", new_item="")
+        self.assertEqual(PymeCost.objects.count(), 4)                          # sin nombre: rechazada
+        page = self.client.get(self.url)
+        self.assertContains(page, f'value="c:{self.servicios.id}:__new__"')
+
+    def test_accounting_excel_has_all_sheets_and_totals(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        self.sale(quantity="2", price="10000")
+        self.sale(client_name="Ana", quantity="1", price="5000", paid=False)
+        PymeCost.objects.create(business=self.business, category=self.servicios, item="LUZ", amount=D("7000"), supplier="EPEC")
+        url = reverse("pyme_accounting", kwargs={"slug": self.business.slug})
+        response = self.client.get(url, {"desde": self.today.replace(day=1).isoformat(), "hasta": self.today.isoformat()})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment;", response["Content-Disposition"])
+        wb = load_workbook(BytesIO(response.content))
+        self.assertEqual(wb.sheetnames, ["Resumen", "Ventas", "Compras y gastos", "Cobros", "Pagos a proveedores"])
+        ventas = wb["Ventas"]
+        self.assertEqual(ventas.max_row, 4)                                   # encabezado + 2 ventas + total
+        self.assertEqual(ventas.cell(row=4, column=8).value, "=SUM(H2:H3)")
+        self.assertEqual({ventas.cell(row=r, column=9).value for r in (2, 3)}, {"Cobrado", "A cuenta"})
+        gastos = wb["Compras y gastos"]
+        self.assertEqual((gastos.cell(row=2, column=2).value, gastos.cell(row=2, column=3).value, gastos.cell(row=2, column=8).value), ("SERVICIOS", "Fijo", 7000.0))
+        self.assertIn("Contadora" if False else "contadora", response["Content-Disposition"])
+
+    def test_accounting_excel_access(self):
+        url = reverse("pyme_accounting", kwargs={"slug": self.business.slug})
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.business.readonly_members.add(self.outsider)
+        self.assertEqual(self.client.get(url).status_code, 200)               # solo lectura tambien descarga
+        self.login()
+        self.assertContains(self.client.get(self.url + "?tab=contadora"), "Descargar Excel")

@@ -113,6 +113,7 @@ urlpatterns = [
     path("erp/<slug:slug>/pedido/<int:order_id>/", views_pymes.pyme_order, name="pyme_order"),
     path("erp/<slug:slug>/receta/<int:product_id>/", views_pymes.pyme_recipe, name="pyme_recipe"),
     path("erp/<slug:slug>/cliente/<int:client_id>/", views_pymes.pyme_client, name="pyme_client"),
+    path("erp/<slug:slug>/contadora/excel/", views_pymes.pyme_accounting, name="pyme_accounting"),
     path("tienda/<slug:slug>/", views_pymes.pyme_site, name="pyme_site"),
 
     # ERP El Flete de Dibu (logistica, mudanzas y fletes)

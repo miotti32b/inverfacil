@@ -354,20 +354,51 @@ def _purchase_category(business, supply=None):
     return category
 
 
+STOCK_CATEGORY_HINTS = ("MATERIA", "PACKAGING", "INSUMO", "DESCARTABLE", "ENVASE", "EMPAQUE")
+
+
+def _stock_by_default(category):
+    """Rubros cuyos articulos conviene llevar como insumo con stock (materia prima, packaging...)."""
+    return any(hint in category.name.upper() for hint in STOCK_CATEGORY_HINTS)
+
+
 def _act_purchase(ctx):
-    """Compra de mercaderia de reventa o de un insumo: crea el costo y suma stock."""
+    """Compra: mercaderia de reventa, un insumo o cualquier articulo de un rubro. Crea el costo y, si corresponde, suma stock."""
     raw = ctx.post.get("purchase_item") or ""
-    kind, _, item_id = raw.partition(":")
+    kind, _, rest = raw.partition(":")
+    product = supply = category = None
     if kind == "p":
-        target = get_object_or_404(PymeProduct, pk=item_id, business=ctx.business, kind=PymeProduct.RESALE)
-        unit = "kg" if target.sale_unit == "kg" else ctx.business.unit_plural
-        supply = None
+        product = get_object_or_404(PymeProduct, pk=rest, business=ctx.business, kind=PymeProduct.RESALE)
+        label, unit = product.name, ("kg" if product.sale_unit == "kg" else ctx.business.unit_plural)
     elif kind == "s":
-        target = supply = get_object_or_404(PymeSupply, pk=item_id, business=ctx.business)
-        unit = supply.get_unit_display()
+        supply = get_object_or_404(PymeSupply, pk=rest, business=ctx.business)
+        label, unit = supply.name, supply.get_unit_display()
+    elif kind == "c":
+        category_id, _, item = rest.partition(":")
+        category = get_object_or_404(PymeCostCategory, pk=category_id, business=ctx.business)
+        label = ctx.text("new_item", 120) if item == "__new__" else svc.normalize_name(item)[:120]
+        if not label:
+            raise svc.FieldError("Compra: escribí qué compraste.")
+        PymeCostItem.objects.get_or_create(category=category, name=label.upper())
+        if ctx.checkbox("track_stock"):
+            supply = ctx.business.supplies.filter(name__iexact=label).first()
+            if supply is None:
+                unit_code = ctx.post.get("unit") if ctx.post.get("unit") in dict(PymeSupply.UNIT_CHOICES) else "kg"
+                supply = PymeSupply.objects.create(business=ctx.business, name=label.capitalize(), unit=unit_code)
+            elif not supply.active:
+                supply.active = True
+                supply.save(update_fields=["active"])
+            unit = supply.get_unit_display()
+        else:
+            unit = "un."
     else:
         raise svc.FieldError("Compra: elegí qué compraste.")
-    quantity = svc.parse_quantity(ctx.post.get("quantity"), label=f"Cantidad de {target.name} ({unit})")
+
+    raw_qty = str(ctx.post.get("quantity") or "").strip()
+    if kind == "c" and supply is None and not raw_qty:
+        quantity = Decimal("1")  # gasto sin stock: la cantidad es opcional
+    else:
+        quantity = svc.parse_quantity(raw_qty, label=f"Cantidad de {label} ({unit})")
     amount = svc.parse_money(ctx.post.get("amount"), label="Importe total", allow_zero=False)
     supplier_name = ctx.text("supplier", 120)
     day = svc.parse_day(ctx.post.get("date"), today=ctx.today)
@@ -380,8 +411,8 @@ def _act_purchase(ctx):
         raise svc.FieldError("Proveedor: cargalo para registrar lo que quedó debiendo.")
     cost = PymeCost.objects.create(
         business=ctx.business, created_by=ctx.user, date=day,
-        category=_purchase_category(ctx.business, supply),
-        item=target.name.upper()[:120],
+        category=category or _purchase_category(ctx.business, supply),
+        item=label.upper()[:120],
         supplier=supplier_name,
         amount=amount,
         paid=fully_paid,
@@ -393,18 +424,20 @@ def _act_purchase(ctx):
             business=ctx.business, supplier=supplier_name, date=day, amount=paid_now, method=method,
             notes=f"Entrega compra {cost.item}", created_by=ctx.user,
         )
-    if supply is None:
-        cost.product, cost.product_quantity = target, quantity
+    if product is not None:
+        cost.product, cost.product_quantity = product, quantity
         cost.save(update_fields=["product", "product_quantity"])
-    else:
+    elif supply is not None:
         PymeStockMovement.objects.create(
             business=ctx.business, supply=supply, date=cost.date, kind=PymeStockMovement.IN,
             quantity=quantity, cost=cost, created_by=ctx.user, notes=f"Compra: {cost.item}",
         )
-    svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, cost, f"Compra {target.name} {quantity} ${cost.amount:.0f}")
-    price = cost.amount / quantity
+    svc.audit(ctx.business, ctx.user, PymeAuditLog.CREATE, cost, f"Compra {label} {quantity} ${cost.amount:.0f}")
     debt = "" if fully_paid else f" Quedó debiendo {svc.money_text(amount - paid_now)} a {supplier_name}."
-    return f"Compra guardada: {quantity.normalize():f} {unit} de {target.name} a {svc.money_text(price)} c/u.{debt}", {"fecha": cost.date}
+    if product is None and supply is None and quantity == 1:
+        return f"Compra guardada: {label} por {svc.money_text(amount)} ({cost.category.name}).{debt}", {"fecha": cost.date}
+    stock = " Sumó al stock de insumos." if supply is not None and kind == "c" else ""
+    return f"Compra guardada: {quantity.normalize():f} {unit} de {label} a {svc.money_text(amount / quantity)} c/u.{stock}{debt}", {"fecha": cost.date}
 
 
 def _act_production(ctx):
@@ -938,6 +971,8 @@ def _erp_context(request, business, urls, today):
         row["offer_text"] = offer
         row["wa_offer_link"] = svc.whatsapp_link(row["phone"], offer) if offer else ""
     product_rows = svc.product_margins(business, period, today)
+    listed_names = {n.lower() for n in business.products.filter(kind=PymeProduct.RESALE, active=True).values_list("name", flat=True)}
+    listed_names |= {n.lower() for n in business.supplies.filter(active=True).values_list("name", flat=True)}
     supplier_list, supplier_totals = svc.supplier_rows(business, period, today)
     last_order = None
     if request.GET.get("pedido", "").isdigit():
@@ -994,6 +1029,10 @@ def _erp_context(request, business, urls, today):
         "adjust_reasons": PymeProductAdjustment.REASON_CHOICES,
         "recent_adjustments": business.product_adjustments.select_related("product")[:10],
         "purchase_supplies": business.supplies.filter(active=True).order_by("name"),
+        "purchase_categories": [
+            {"category": category, "items": sorted(i for i in category_items.get(str(category.id), set()) if i.lower() not in listed_names), "stock": _stock_by_default(category)}
+            for category in categories
+        ],
         "own_products_with_recipe": [p for p in products if p.kind == PymeProduct.OWN and p.recipe_yield > 0 and p.counts_as_unit],
         "recent_productions": business.productions.select_related("product")[:8],
         "pay_methods": svc.PAY_METHODS,
@@ -1005,6 +1044,12 @@ def _erp_context(request, business, urls, today):
         "client_phones_json": {c.name: c.phone for c in business.clients.filter(active=True).exclude(phone="")},
         "site_url": request.build_absolute_uri(reverse("pyme_site", kwargs={"slug": business.slug})),
         "adding_reasons": PymeProductAdjustment.ADDING_REASONS,
+        "accounting": {
+            "month_start": svc.month_start(today),
+            "prev_start": svc.add_months(svc.month_start(today), -1),
+            "prev_end": svc.month_start(today) - timedelta(days=1),
+            "year_start": today.replace(month=1, day=1),
+        },
         "recent_orders": business.orders.select_related("client").annotate(total=Sum("lines__total", filter=Q(lines__deleted_at__isnull=True)))[:6],
         "receivables": receivable_rows,
         "receivable_totals": receivable_totals,
@@ -1340,3 +1385,26 @@ def pyme_site(request, slug):
         "business": business,
         "preview": preview and not business.web_enabled,
     })
+
+
+# ============================================================
+# Contadora: Excel con ventas, compras, gastos, cobros y pagos
+# ============================================================
+
+
+def pyme_accounting(request, slug):
+    from . import pymes_accounting
+
+    business = get_object_or_404(PymeBusiness, slug=slug)
+    urls = _urls(business)
+    if not business.user_can_access(request.user):
+        return redirect(urls["erp"])
+    today = timezone.localdate()
+    start = svc.safe_day(request.GET.get("desde"), default=svc.month_start(today))
+    end = svc.safe_day(request.GET.get("hasta"), default=today)
+    if start > end:
+        start, end = end, start
+    content = pymes_accounting.build_workbook(business, start, end)
+    response = HttpResponse(content, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response["Content-Disposition"] = f'attachment; filename="{business.slug}_contadora_{start:%Y-%m-%d}_a_{end:%Y-%m-%d}.xlsx"'
+    return response
